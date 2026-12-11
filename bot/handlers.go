@@ -58,6 +58,7 @@ func (h *Handler) HandleHelp() string {
 		"/battery - 查看电池健康度\n" +
 		"/charge - 查看最新充电记录\n" +
 		"/drive - 查看最近一次驾驶信息\n" +
+		"/report - 生成周报/月报/年报图片（支持 /report 2026-11）\n" +
 		"/help - 显示帮助信息"
 }
 

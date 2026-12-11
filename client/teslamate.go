@@ -355,3 +355,135 @@ func (c *Client) GetTodayDriveDistance(carID int) (float64, int, *models.Units, 
 
 	return totalDistance, len(response.Data.Drives), &response.Data.Units, nil
 }
+
+const defaultReportPageSize = 200
+
+// GetDrivesRange 分页获取指定时间范围内的全部驾驶记录
+func (c *Client) GetDrivesRange(carID int, start, end time.Time) ([]models.Drive, *models.Units, error) {
+	startStr := url.QueryEscape(start.UTC().Format(time.RFC3339))
+	endStr := url.QueryEscape(end.UTC().Format(time.RFC3339))
+
+	var all []models.Drive
+	seen := make(map[int]struct{})
+	var units *models.Units
+
+	for page := 1; page <= 50; page++ {
+		path := fmt.Sprintf(
+			"/api/v1/cars/%d/drives?startDate=%s&endDate=%s&show=%d&page=%d",
+			carID, startStr, endStr, defaultReportPageSize, page,
+		)
+		body, err := c.doRequest("GET", path)
+		if err != nil {
+			return nil, nil, fmt.Errorf("获取驾驶记录(第%d页)失败: %w", page, err)
+		}
+
+		var resp models.DrivesResponse
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, nil, fmt.Errorf("解析驾驶记录失败: %w", err)
+		}
+		if units == nil && resp.Data.Units.UnitOfLength != "" {
+			u := resp.Data.Units
+			units = &u
+		}
+
+		batch := resp.Data.Drives
+		if len(batch) == 0 {
+			break
+		}
+		for _, d := range batch {
+			if _, ok := seen[d.DriveID]; ok {
+				continue
+			}
+			seen[d.DriveID] = struct{}{}
+			all = append(all, d)
+		}
+		if len(batch) < defaultReportPageSize {
+			break
+		}
+	}
+
+	if units == nil {
+		units = &models.Units{UnitOfLength: "km", UnitOfTemperature: "C"}
+	}
+	return all, units, nil
+}
+
+// GetChargesRange 分页获取指定时间范围内的全部充电记录
+func (c *Client) GetChargesRange(carID int, start, end time.Time) ([]models.Charge, *models.Units, error) {
+	startStr := url.QueryEscape(start.UTC().Format(time.RFC3339))
+	endStr := url.QueryEscape(end.UTC().Format(time.RFC3339))
+
+	var all []models.Charge
+	seen := make(map[int]struct{})
+	var units *models.Units
+
+	for page := 1; page <= 50; page++ {
+		path := fmt.Sprintf(
+			"/api/v1/cars/%d/charges?startDate=%s&endDate=%s&show=%d&page=%d",
+			carID, startStr, endStr, defaultReportPageSize, page,
+		)
+		body, err := c.doRequest("GET", path)
+		if err != nil {
+			return nil, nil, fmt.Errorf("获取充电记录(第%d页)失败: %w", page, err)
+		}
+
+		var resp models.ChargesResponse
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, nil, fmt.Errorf("解析充电记录失败: %w", err)
+		}
+		if units == nil && resp.Data.Units.UnitOfLength != "" {
+			u := resp.Data.Units
+			units = &u
+		}
+
+		batch := resp.Data.Charges
+		if len(batch) == 0 {
+			break
+		}
+		for _, ch := range batch {
+			if _, ok := seen[ch.ChargeID]; ok {
+				continue
+			}
+			seen[ch.ChargeID] = struct{}{}
+			all = append(all, ch)
+		}
+		if len(batch) < defaultReportPageSize {
+			break
+		}
+	}
+
+	if units == nil {
+		units = &models.Units{UnitOfLength: "km", UnitOfTemperature: "C"}
+	}
+	return all, units, nil
+}
+
+// GetUpdates 获取车辆软件更新历史
+func (c *Client) GetUpdates(carID int) ([]models.Update, error) {
+	path := fmt.Sprintf("/api/v1/cars/%d/updates?show=100", carID)
+	body, err := c.doRequest("GET", path)
+	if err != nil {
+		return nil, fmt.Errorf("获取软件更新记录失败: %w", err)
+	}
+
+	var resp models.UpdatesResponse
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, fmt.Errorf("解析软件更新记录失败: %w", err)
+	}
+	return resp.Data.Updates, nil
+}
+
+// GetDriveDetail 获取单次驾驶详情（含 GPS 轨迹采样点）
+func (c *Client) GetDriveDetail(carID, driveID int) (*models.DriveDetail, error) {
+	path := fmt.Sprintf("/api/v1/cars/%d/drives/%d", carID, driveID)
+	body, err := c.doRequest("GET", path)
+	if err != nil {
+		return nil, fmt.Errorf("获取驾驶详情失败: %w", err)
+	}
+
+	var resp models.DriveDetailResponse
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, fmt.Errorf("解析驾驶详情失败: %w", err)
+	}
+	return &resp.Data.Drive, nil
+}

@@ -34,3 +34,35 @@ timeout = 30
 # [teslamate.headers]
 # CF-Access-Client-Id = "your-client-id"
 # CF-Access-Client-Secret = "your-client-secret"
+
+# 大模型配置（可选，用于周报/月报/年报 AI 深度洞察；留空 api_key 时自动降级为本地规则分析）
+[llm]
+# OpenAI 兼容接口地址（可替换为任意 OpenAI 协议中转或自建接口）
+api_url = "https://api.openai.com/v1"
+# API Key（也可通过环境变量 OPENAI_API_KEY 传入）
+api_key = ""
+# 模型名称（推荐 gpt-6-luna / gpt-6.1-terra / gpt-4.1）
+model = "gpt-6-luna"
+# 推理强度（gpt-5 / gpt-6 系列生效：low 更快，medium 更深，默认 low）
+reasoning_effort = "low"
+# 请求超时（秒）
+timeout = 45
+# 调用 LLM 是否走代理（默认 false 直连；设为 true 时优先使用下方 http_proxy，留空则自动复用 [telegram].http_proxy）
+use_proxy = false
+# LLM 独立 HTTP 代理地址（可选，仅在 use_proxy = true 时生效；留空则复用 [telegram].http_proxy）
+http_proxy = ""
+
+# 周期报表配置（可选）
+[report]
+# 字体路径（留空自动查找系统 CJK 字体，Docker 镜像内置 Noto Sans CJK）
+font_regular = ""
+font_bold = ""
+# 货币符号
+currency = "¥"
+# 对比同级燃油车基准（用于估算省下油费）
+gas_l_per_100km = 8.0
+gas_price_per_l = 7.5
+# 报表临时缓存目录（默认 /tmp/teslamate-bot-reports，重启自动清空重新生成）
+cache_dir = "/tmp/teslamate-bot-reports"
+# 报表缓存有效期（天，默认 7 天内不重复生成）
+cache_ttl_days = 7

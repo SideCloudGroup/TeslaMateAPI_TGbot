@@ -9,6 +9,7 @@
 - ⚡ **实时状态监控** - 查看电量、温度、车门/车窗状态等
 - 🔋 **电池健康度** - 监控电池容量和健康状态
 - 🔌 **充电记录** - 查看最新的充电记录详情
+- 📊 **周报 / 月报 / 年报高清图片** - 纯 Go 无浏览器矢量出图 + 逐秒遥测趣闻挖掘 + OpenAI 兼容模型深度驾驶洞察（支持 `/tmp` 7 天临时缓存与全局并发互斥）
 - 🔐 **白名单机制** - 只允许授权用户使用Bot
 - 🔄 **一键刷新** - 所有信息页面支持实时刷新
 - 📱 **双重交互** - 支持命令和内联键盘两种操作方式
@@ -30,6 +31,34 @@ Bot 支持监控多辆 Tesla。每个 Telegram 会话（`chat_id`）可独立选
     "987654321": 2
   }
 }
+```
+
+## 周报 / 月报 / 年报图片
+
+Bot 支持生成驾驶导向的高清周期图片报告（纯 Go 矢量渲染，无需浏览器）：
+
+- `/report` 或主菜单「📊 用车报告」：打开周报 / 月报 / 年报选择菜单，也支持直接发送 `/report last-week`、`/report 2026-11`、`/report yearly`
+- 年报以 3 张 3:4 卡片相册（`MediaGroup`）发送，包含年度总览、四季温度-续航 U 型曲线、满电续航演进、年度极速档案、单次逐秒遥测奇趣发现与 AI 深度复盘
+- **临时缓存**：生成的报告缓存于 `/tmp/teslamate-bot-reports`（默认 7 天内不重复生成，Bot 重启自动清空）
+- **全局并发互斥**：同一时间全 Bot 仅允许生成一份报告（不论周报/月报/年报跨度）
+
+### LLM 与代理配置说明（可选）
+
+在 `config.toml` 中新增 `[llm]` 与 `[report]` 配置段（完整示例见 `config.example.toml`）；未配置 `api_key` 时自动降级为本地规则分析：
+
+```toml
+[llm]
+api_url = "https://api.openai.com/v1" # 支持任意 OpenAI 兼容接口
+api_key = ""                           # 也可通过环境变量 OPENAI_API_KEY 传入
+model = "gpt-6-luna"
+reasoning_effort = "low"               # gpt-5 / gpt-6 系列生效
+timeout = 45
+use_proxy = false                      # true 时复用 [telegram].http_proxy，或使用下方独立代理；false 直连
+http_proxy = ""                        # 可选独立 LLM 代理地址
+
+[report]
+cache_dir = "/tmp/teslamate-bot-reports"
+cache_ttl_days = 7
 ```
 
 ## 部署

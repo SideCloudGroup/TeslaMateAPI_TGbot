@@ -21,6 +21,7 @@ func GetMainMenu(showCarSwitch bool) tgbotapi.InlineKeyboardMarkup {
 		),
 		tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData("🚗 最近驾驶", "drive"),
+			tgbotapi.NewInlineKeyboardButtonData("📊 用车报告", "report_menu"),
 		),
 	}
 	if showCarSwitch {
@@ -60,4 +61,24 @@ func GetCarSelectMenu(cars []models.Car, selectedID int) tgbotapi.InlineKeyboard
 		tgbotapi.NewInlineKeyboardButtonData("🏠 主菜单", "back_main"),
 	))
 	return tgbotapi.NewInlineKeyboardMarkup(rows...)
+}
+
+// GetReportMenu 获取周报/月报/年报选择键盘
+func GetReportMenu() tgbotapi.InlineKeyboardMarkup {
+	return tgbotapi.NewInlineKeyboardMarkup(
+		tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("📅 上周周报", "report_last-week"),
+			tgbotapi.NewInlineKeyboardButtonData("📅 本周周报", "report_this-week"),
+		),
+		tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("📆 上月月报", "report_last-month"),
+			tgbotapi.NewInlineKeyboardButtonData("📆 本月月报", "report_this-month"),
+		),
+		tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("🏆 年度报告 (3图相册)", "report_yearly"),
+		),
+		tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("🏠 主菜单", "back_main"),
+		),
+	)
 }

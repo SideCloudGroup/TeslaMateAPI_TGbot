@@ -1,5 +1,5 @@
 # 构建阶段
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 # 安装构建依赖
 RUN apk add --no-cache git ca-certificates tzdata
@@ -22,8 +22,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o teslamate
 # 运行阶段
 FROM alpine:latest
 
-# 安装运行时依赖
-RUN apk --no-cache add ca-certificates tzdata
+# 安装运行时依赖（含 Noto CJK 中文字体，用于纯 Go 无浏览器报表出图）
+RUN apk --no-cache add ca-certificates tzdata font-noto-cjk
 
 # 创建非root用户
 RUN addgroup -g 1000 appuser && \

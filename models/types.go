@@ -403,3 +403,47 @@ type DriveRange struct {
 	EndRange   float64 `json:"end_range"`
 	RangeDiff  float64 `json:"range_diff"`
 }
+
+// UpdatesResponse 软件更新记录响应
+type UpdatesResponse struct {
+	Data struct {
+		Car     StatusCar `json:"car"`
+		Updates []Update  `json:"updates"`
+	} `json:"data"`
+}
+
+// Update 单次 OTA 软件更新记录
+type Update struct {
+	UpdateID  int    `json:"update_id"`
+	StartDate string `json:"start_date"`
+	EndDate   string `json:"end_date"`
+	Version   string `json:"version"`
+}
+
+// DriveDetailResponse 单次行程详情响应
+type DriveDetailResponse struct {
+	Data struct {
+		Car   StatusCar   `json:"car"`
+		Drive DriveDetail `json:"drive"`
+		Units Units       `json:"units"`
+	} `json:"data"`
+}
+
+// DriveDetail 单次行程详情（含 GPS 采样点）
+type DriveDetail struct {
+	Drive
+	DriveDetails []DriveDetailPoint `json:"drive_details"`
+}
+
+// DriveDetailPoint 行程中的单条采样点（流式 API 中部分字段在单帧可能为 null，需用指针区分缺失与零值）
+type DriveDetailPoint struct {
+	DetailID     int      `json:"detail_id"`
+	Date         string   `json:"date"`
+	Latitude     float64  `json:"latitude"`
+	Longitude    float64  `json:"longitude"`
+	Speed        *float64 `json:"speed"`
+	Power        *float64 `json:"power"`
+	Odometer     float64  `json:"odometer"`
+	BatteryLevel *int     `json:"battery_level"`
+	Elevation    *float64 `json:"elevation"`
+}

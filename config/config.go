@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
+	"runtime"
 
 	"github.com/BurntSushi/toml"
 )
@@ -12,6 +14,31 @@ import (
 type Config struct {
 	Telegram  TelegramConfig  `toml:"telegram"`
 	TeslaMate TeslaMateConfig `toml:"teslamate"`
+	LLM       LLMConfig       `toml:"llm"`
+	Report    ReportConfig    `toml:"report"`
+}
+
+// LLMConfig OpenAI 兼容大模型配置（可选，用于生成深度洞察）
+type LLMConfig struct {
+	APIURL          string `toml:"api_url"`          // OpenAI 兼容接口地址，默认 https://api.openai.com/v1
+	APIKey          string `toml:"api_key"`          // API Key（为空时自动降级为本地规则分析）
+	Model           string `toml:"model"`            // 模型名称，默认 gpt-6-luna
+	ReasoningEffort string `toml:"reasoning_effort"` // 推理强度（gpt-5/gpt-6 生效）：low / medium / high，默认 low
+	Timeout         int    `toml:"timeout"`          // 超时秒数，默认 45
+	UseProxy        bool   `toml:"use_proxy"`        // 调用 LLM 是否走代理（true 时优先使用 llm.http_proxy，留空则复用 telegram.http_proxy；默认 false 直连）
+	HTTPProxy       string `toml:"http_proxy"`       // 可选独立 LLM 代理地址（需配合 use_proxy = true 生效）
+}
+
+// ReportConfig 周期报表配置（可选）
+type ReportConfig struct {
+	FontRegular  string  `toml:"font_regular"`    // 自定义常规中文字体路径（可选，自动检测系统字体）
+	FontBold     string  `toml:"font_bold"`       // 自定义粗体中文字体路径（可选）
+	FontNum      string  `toml:"font_num"`        // 自定义数字显示字体路径（可选）
+	Currency     string  `toml:"currency"`        // 货币符号，默认 ¥
+	GasLPer100KM float64 `toml:"gas_l_per_100km"` // 对比油车百公里油耗(L)，默认 8.0
+	GasPricePerL float64 `toml:"gas_price_per_l"` // 对比汽油单价，默认 7.5
+	CacheDir     string  `toml:"cache_dir"`       // 报表临时缓存目录，默认 /tmp/teslamate-bot-reports（重启清空）
+	CacheTTLDays int     `toml:"cache_ttl_days"`  // 报表缓存天数，默认 7 天
 }
 
 // TelegramConfig Telegram Bot配置
@@ -74,6 +101,48 @@ func (c *Config) Validate() error {
 	// api_key、car_id 可选；car_id 为 0 时首次使用取 API 列表首车
 	if c.TeslaMate.Timeout <= 0 {
 		c.TeslaMate.Timeout = 30 // 默认30秒
+	}
+	if c.LLM.APIURL == "" {
+		c.LLM.APIURL = "https://api.openai.com/v1"
+	}
+	if c.LLM.Model == "" {
+		c.LLM.Model = "gpt-6-luna"
+	}
+	if c.LLM.ReasoningEffort == "" {
+		c.LLM.ReasoningEffort = "low"
+	}
+	if c.LLM.Timeout <= 0 {
+		c.LLM.Timeout = 45
+	}
+	if c.LLM.HTTPProxy != "" {
+		if _, err := url.Parse(c.LLM.HTTPProxy); err != nil {
+			return fmt.Errorf("llm.http_proxy URL无效: %w", err)
+		}
+	}
+	if c.LLM.UseProxy && c.LLM.HTTPProxy == "" && c.Telegram.HTTPProxy != "" {
+		c.LLM.HTTPProxy = c.Telegram.HTTPProxy
+	}
+	if !c.LLM.UseProxy {
+		c.LLM.HTTPProxy = ""
+	}
+	if c.Report.Currency == "" {
+		c.Report.Currency = "¥"
+	}
+	if c.Report.GasLPer100KM <= 0 {
+		c.Report.GasLPer100KM = 8.0
+	}
+	if c.Report.GasPricePerL <= 0 {
+		c.Report.GasPricePerL = 7.5
+	}
+	if c.Report.CacheDir == "" {
+		if runtime.GOOS == "windows" {
+			c.Report.CacheDir = filepath.Join(os.TempDir(), "teslamate-bot-reports")
+		} else {
+			c.Report.CacheDir = "/tmp/teslamate-bot-reports"
+		}
+	}
+	if c.Report.CacheTTLDays <= 0 {
+		c.Report.CacheTTLDays = 7
 	}
 	return nil
 }

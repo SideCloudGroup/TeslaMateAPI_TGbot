@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	version = "1.0.0"
+	version = "2026.12.1"
 )
 
 func main() {
@@ -83,6 +83,8 @@ func main() {
 		cfg.Telegram.HTTPProxy,
 		tmClient,
 		carState,
+		cfg.LLM,
+		cfg.Report,
 	)
 	if err != nil {
 		log.Fatalf("初始化Telegram Bot失败: %v", err)
