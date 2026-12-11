@@ -1,5 +1,7 @@
-# 构建阶段
-FROM golang:1.26-alpine AS builder
+# 构建阶段（在宿主机原生架构上交叉编译，修复多架构二进制并跳过 QEMU 模拟编译）
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+ARG TARGETOS=linux
+ARG TARGETARCH
 
 # 安装构建依赖
 RUN apk add --no-cache git ca-certificates tzdata
@@ -17,7 +19,7 @@ RUN go mod download
 COPY . .
 
 # 编译应用
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o teslamate-bot ./cmd/teslamate-bot
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-w -s" -o teslamate-bot ./cmd/teslamate-bot
 
 # 运行阶段
 FROM alpine:latest
