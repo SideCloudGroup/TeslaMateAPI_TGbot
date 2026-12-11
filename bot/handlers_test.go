@@ -37,3 +37,25 @@ func TestFormatChargeElectricalDetailsShowsVoltageAndCurrentForAC(t *testing.T) 
 		}
 	}
 }
+
+func TestParseReportCommandArg(t *testing.T) {
+	tests := []struct {
+		raw       string
+		wantArg   string
+		wantForce bool
+	}{
+		{"", "", false},
+		{"last-month", "last-month", false},
+		{"2026-11", "2026-11", false},
+		{"refresh yearly", "yearly", true},
+		{"-f 2026-11", "2026-11", true},
+		{"刷新 last-week", "last-week", true},
+		{"refresh", "", true},
+	}
+	for _, tt := range tests {
+		arg, force := parseReportCommandArg(tt.raw)
+		if arg != tt.wantArg || force != tt.wantForce {
+			t.Fatalf("parseReportCommandArg(%q) = (%q, %v), want (%q, %v)", tt.raw, arg, force, tt.wantArg, tt.wantForce)
+		}
+	}
+}

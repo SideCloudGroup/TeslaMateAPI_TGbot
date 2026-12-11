@@ -64,5 +64,7 @@ gas_l_per_100km = 8.0
 gas_price_per_l = 7.5
 # 报表临时缓存目录（默认 /tmp/teslamate-bot-reports，重启自动清空重新生成）
 cache_dir = "/tmp/teslamate-bot-reports"
-# 报表缓存有效期（天，默认 7 天内不重复生成）
+# 已封存完整周期（上周/上月/往年）缓存有效期（天，默认 7 天内不重复生成）
 cache_ttl_days = 7
+# 进行中周期（本周/本月/今年至今）缓存有效期（小时，默认 12 小时，避免污染完整周期）
+partial_cache_ttl_hours = 12

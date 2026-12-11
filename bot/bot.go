@@ -69,11 +69,16 @@ func NewBot(token string, whitelistChatIDs []int64, apiEndpoint, httpProxy strin
 	if cacheTTL <= 0 {
 		cacheTTL = report.DefaultCacheTTL
 	}
-	reportCache, err := report.NewReportCache(reportCfg.CacheDir, cacheTTL, true)
+	partialTTL := time.Duration(reportCfg.PartialCacheTTLHours) * time.Hour
+	if partialTTL <= 0 {
+		partialTTL = report.DefaultPartialCacheTTL
+	}
+	reportCache, err := report.NewReportCacheWithOptions(reportCfg.CacheDir, cacheTTL, partialTTL, report.DefaultMaxCacheEntries, true)
 	if err != nil {
 		log.Printf("初始化报告临时缓存失败（将降级为无缓存模式）: %v", err)
 	} else {
-		log.Printf("报告临时缓存已就绪 (目录: %s, 有效期: %d 天, 重启已清空)", reportCache.Dir(), int(reportCache.TTL().Hours()/24))
+		log.Printf("报告临时缓存已就绪 (目录: %s, 完整周期: %d 天, 进行中周期: %d 小时, 重启已清空)",
+			reportCache.Dir(), int(reportCache.TTL().Hours()/24), int(reportCache.PartialTTL().Hours()))
 	}
 
 	return &Bot{
@@ -273,11 +278,11 @@ func (b *Bot) handleCommand(message *tgbotapi.Message) {
 		b.sendDrive(chatID, 0)
 
 	case "report":
-		arg := strings.TrimSpace(message.CommandArguments())
-		if arg == "" {
+		periodArg, forceRefresh := parseReportCommandArg(message.CommandArguments())
+		if periodArg == "" {
 			b.sendReportMenu(chatID, 0)
 		} else {
-			go b.sendReport(chatID, arg)
+			go b.sendReport(chatID, periodArg, forceRefresh)
 		}
 
 	default:
@@ -361,11 +366,17 @@ func (b *Bot) handleCallbackQuery(query *tgbotapi.CallbackQuery) {
 		b.api.Request(callback)
 		b.sendReportMenu(chatID, messageID)
 
+	case strings.HasPrefix(data, "report_refresh_"):
+		periodArg := strings.TrimPrefix(data, "report_refresh_")
+		callback := tgbotapi.NewCallback(query.ID, "正在强制重新生成报告...")
+		b.api.Request(callback)
+		go b.sendReport(chatID, periodArg, true)
+
 	case strings.HasPrefix(data, "report_"):
 		periodArg := strings.TrimPrefix(data, "report_")
 		callback := tgbotapi.NewCallback(query.ID, "正在处理报告请求...")
 		b.api.Request(callback)
-		go b.sendReport(chatID, periodArg)
+		go b.sendReport(chatID, periodArg, false)
 
 	case data == "back_main":
 		callback := tgbotapi.NewCallback(query.ID, "")
@@ -569,6 +580,23 @@ func (b *Bot) sendDrive(chatID int64, messageID int) {
 	b.sendOrEditMessage(chatID, messageID, text, &menu)
 }
 
+func parseReportCommandArg(raw string) (periodArg string, forceRefresh bool) {
+	fields := strings.Fields(strings.TrimSpace(raw))
+	if len(fields) == 0 {
+		return "", false
+	}
+	first := strings.ToLower(fields[0])
+	switch first {
+	case "refresh", "force", "-f", "--force", "刷新":
+		forceRefresh = true
+		fields = fields[1:]
+	}
+	if len(fields) == 0 {
+		return "", forceRefresh
+	}
+	return fields[0], forceRefresh
+}
+
 func (b *Bot) sendReportMenu(chatID int64, messageID int) {
 	carID, err := b.resolveCarID(chatID)
 	carName := ""
@@ -579,12 +607,12 @@ func (b *Bot) sendReportMenu(chatID int64, messageID int) {
 	if carName != "" {
 		text += fmt.Sprintf("当前车辆：%s\n", carName)
 	}
-	text += "\n请选择要生成的报告周期，或直接发送如 /report 2026-11："
+	text += "\n请选择要生成的报告周期，或发送 /report 2026-11、/report refresh yearly 强制刷新："
 	menu := GetReportMenu()
 	b.sendOrEditMessage(chatID, messageID, text, &menu)
 }
 
-func (b *Bot) sendReport(chatID int64, periodArg string) {
+func (b *Bot) sendReport(chatID int64, periodArg string, forceRefresh bool) {
 	carID, err := b.resolveCarID(chatID)
 	if err != nil {
 		b.sendOrEditMessage(chatID, 0, b.carSelectErrorText(), nil)
@@ -600,14 +628,22 @@ func (b *Bot) sendReport(chatID int64, periodArg string) {
 
 	cacheKey := report.CacheKey(carID, win)
 
-	// 1. 优先命中 /tmp 下 7 天缓存（不触发生成、不占并发锁）
-	if cached, ok := b.reportCache.Get(cacheKey); ok {
-		log.Printf("命中报告缓存: key=%s, 生成于=%s", cacheKey, cached.CreatedAt.Format("2006-01-02 15:04"))
-		_, _ = b.api.Request(tgbotapi.NewChatAction(chatID, tgbotapi.ChatUploadPhoto))
-		if err := b.deliverReportPages(chatID, cached.Caption, cached.Pages); err != nil {
-			b.sendOrEditMessage(chatID, 0, fmt.Sprintf("❌ 发送缓存报告失败: %v", err), nil)
+	// 1. 非强制刷新时优先命中 /tmp 缓存（完整周期 7 天 / 进行中周期 12 小时，不占并发锁）
+	if !forceRefresh {
+		if cached, ok := b.reportCache.Get(cacheKey); ok {
+			log.Printf("命中报告缓存: key=%s, 生成于=%s", cacheKey, cached.CreatedAt.In(loc).Format("2006-01-02 15:04"))
+			_, _ = b.api.Request(tgbotapi.NewChatAction(chatID, tgbotapi.ChatUploadPhoto))
+			cachedCaption := fmt.Sprintf("%s\n🗂 来自缓存 · 生成于 %s", cached.Caption, cached.CreatedAt.In(loc).Format("01-02 15:04"))
+			newFileIDs, err := b.deliverReportPages(chatID, periodArg, cachedCaption, cached.Pages)
+			if err != nil {
+				b.sendOrEditMessage(chatID, 0, fmt.Sprintf("❌ 发送缓存报告失败: %v", err), nil)
+				return
+			}
+			if len(newFileIDs) > 0 {
+				_ = b.reportCache.UpdateFileIDs(cacheKey, newFileIDs)
+			}
+			return
 		}
-		return
 	}
 
 	// 2. 全局并发锁：同一时间全 Bot 仅允许生成一份报告（不管周报/月报/年报跨度）
@@ -619,13 +655,21 @@ func (b *Bot) sendReport(chatID int64, periodArg string) {
 	defer release()
 
 	// 拿到锁后二次检查缓存，避免刚好前一个请求刚写完同一份报告
-	if cached, ok := b.reportCache.Get(cacheKey); ok {
-		log.Printf("二次检查命中报告缓存: key=%s", cacheKey)
-		_, _ = b.api.Request(tgbotapi.NewChatAction(chatID, tgbotapi.ChatUploadPhoto))
-		if err := b.deliverReportPages(chatID, cached.Caption, cached.Pages); err != nil {
-			b.sendOrEditMessage(chatID, 0, fmt.Sprintf("❌ 发送缓存报告失败: %v", err), nil)
+	if !forceRefresh {
+		if cached, ok := b.reportCache.Get(cacheKey); ok {
+			log.Printf("二次检查命中报告缓存: key=%s", cacheKey)
+			_, _ = b.api.Request(tgbotapi.NewChatAction(chatID, tgbotapi.ChatUploadPhoto))
+			cachedCaption := fmt.Sprintf("%s\n🗂 来自缓存 · 生成于 %s", cached.Caption, cached.CreatedAt.In(loc).Format("01-02 15:04"))
+			newFileIDs, err := b.deliverReportPages(chatID, periodArg, cachedCaption, cached.Pages)
+			if err != nil {
+				b.sendOrEditMessage(chatID, 0, fmt.Sprintf("❌ 发送缓存报告失败: %v", err), nil)
+				return
+			}
+			if len(newFileIDs) > 0 {
+				_ = b.reportCache.UpdateFileIDs(cacheKey, newFileIDs)
+			}
+			return
 		}
-		return
 	}
 
 	placeholder, _ := b.api.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("⏳ 正在汇总数据并生成「%s」图片，请稍候...", win.Title)))
@@ -648,7 +692,7 @@ func (b *Bot) sendReport(chatID int64, periodArg string) {
 	insight, llmErr := report.GenerateInsight(ctx, b.llmCfg, data)
 	cancel()
 	if llmErr != nil {
-		log.Printf("报表 LLM 洞察降级: %v", llmErr)
+		log.Printf("报表 LLM 洞察降级（本次不写入缓存）: %v", llmErr)
 	}
 	data.Insight = insight
 
@@ -665,6 +709,9 @@ func (b *Bot) sendReport(chatID int64, periodArg string) {
 	} else {
 		mainCaption = fmt.Sprintf("🏆 %s · %s\n「%s」— %s", data.Car.Name, win.Title, data.Insight.PersonaTitle, data.Insight.Headline)
 	}
+	if llmErr != nil {
+		mainCaption += "\n⚠️ AI 洞察调用失败，已降级为本地规则分析（本次未缓存）"
+	}
 
 	cachedPages := make([]report.CachedPage, 0, len(pages))
 	for _, p := range pages {
@@ -677,28 +724,81 @@ func (b *Bot) sendReport(chatID int64, periodArg string) {
 		})
 	}
 
-	// 写入 /tmp 下 7 天临时缓存
-	if err := b.reportCache.Put(cacheKey, mainCaption, cachedPages); err != nil {
-		log.Printf("写入报告临时缓存失败（不影响发送）: %v", err)
+	// 仅非异常降级时写入 /tmp 缓存，防止 LLM 偶发报错污染长期缓存
+	if llmErr == nil {
+		if err := b.reportCache.Put(cacheKey, mainCaption, win.IsPartial, cachedPages); err != nil {
+			log.Printf("写入报告临时缓存失败（不影响发送）: %v", err)
+		}
 	}
 
-	if err := b.deliverReportPages(chatID, mainCaption, cachedPages); err != nil {
+	fileIDs, err := b.deliverReportPages(chatID, periodArg, mainCaption, cachedPages)
+	if err != nil {
 		cleanupPlaceholder()
 		b.sendOrEditMessage(chatID, 0, fmt.Sprintf("❌ 发送报告图片失败: %v", err), nil)
 		return
 	}
+	if llmErr == nil && len(fileIDs) > 0 {
+		_ = b.reportCache.UpdateFileIDs(cacheKey, fileIDs)
+	}
 	cleanupPlaceholder()
 }
 
-func (b *Bot) deliverReportPages(chatID int64, mainCaption string, pages []report.CachedPage) error {
+// deliverReportPages 发送单图或相册；若所有页均有缓存 FileID 则优先零上传秒发，失败时自动回退 PNG 上传并返回新 FileID
+func (b *Bot) deliverReportPages(chatID int64, periodArg, mainCaption string, pages []report.CachedPage) ([]string, error) {
+	allHaveFileID := len(pages) > 0
+	for _, p := range pages {
+		if p.FileID == "" {
+			allHaveFileID = false
+			break
+		}
+	}
+
+	if allHaveFileID {
+		if err := b.sendReportByFileID(chatID, periodArg, mainCaption, pages); err == nil {
+			return nil, nil
+		} else {
+			log.Printf("使用缓存 FileID 发送失败，自动回退 PNG 上传: %v", err)
+		}
+	}
+
+	return b.sendReportByPNGBytes(chatID, periodArg, mainCaption, pages)
+}
+
+func (b *Bot) sendReportByFileID(chatID int64, periodArg, mainCaption string, pages []report.CachedPage) error {
+	if len(pages) == 1 {
+		photo := tgbotapi.NewPhoto(chatID, tgbotapi.FileID(pages[0].FileID))
+		photo.Caption = mainCaption
+		photo.ReplyMarkup = GetReportResultMenu(periodArg)
+		_, err := b.api.Send(photo)
+		return err
+	}
+
+	media := make([]interface{}, 0, len(pages))
+	for i, p := range pages {
+		item := tgbotapi.NewInputMediaPhoto(tgbotapi.FileID(p.FileID))
+		if i == 0 {
+			item.Caption = mainCaption
+		}
+		media = append(media, item)
+	}
+	_, err := b.api.SendMediaGroup(tgbotapi.NewMediaGroup(chatID, media))
+	return err
+}
+
+func (b *Bot) sendReportByPNGBytes(chatID int64, periodArg, mainCaption string, pages []report.CachedPage) ([]string, error) {
 	if len(pages) == 1 {
 		p := pages[0]
 		photo := tgbotapi.NewPhoto(chatID, tgbotapi.FileBytes{Name: p.Filename, Bytes: p.PNG})
 		photo.Caption = mainCaption
-		menu := GetReportMenu()
-		photo.ReplyMarkup = menu
-		_, err := b.api.Send(photo)
-		return err
+		photo.ReplyMarkup = GetReportResultMenu(periodArg)
+		msg, err := b.api.Send(photo)
+		if err != nil {
+			return nil, err
+		}
+		if fid := largestPhotoFileID(msg); fid != "" {
+			return []string{fid}, nil
+		}
+		return nil, nil
 	}
 
 	// 多页年报：使用 Telegram MediaGroup 相册发送
@@ -710,9 +810,25 @@ func (b *Bot) deliverReportPages(chatID int64, mainCaption string, pages []repor
 		}
 		media = append(media, item)
 	}
-	mg := tgbotapi.NewMediaGroup(chatID, media)
-	_, err := b.api.SendMediaGroup(mg)
-	return err
+	msgs, err := b.api.SendMediaGroup(tgbotapi.NewMediaGroup(chatID, media))
+	if err != nil {
+		return nil, err
+	}
+	if len(msgs) != len(pages) {
+		return nil, nil
+	}
+	fileIDs := make([]string, len(msgs))
+	for i, m := range msgs {
+		fileIDs[i] = largestPhotoFileID(m)
+	}
+	return fileIDs, nil
+}
+
+func largestPhotoFileID(msg tgbotapi.Message) string {
+	if len(msg.Photo) == 0 {
+		return ""
+	}
+	return msg.Photo[len(msg.Photo)-1].FileID
 }
 
 func (b *Bot) sendOrEditMessage(chatID int64, messageID int, text string, menu *tgbotapi.InlineKeyboardMarkup) {

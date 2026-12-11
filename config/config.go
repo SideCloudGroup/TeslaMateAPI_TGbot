@@ -37,8 +37,9 @@ type ReportConfig struct {
 	Currency     string  `toml:"currency"`        // 货币符号，默认 ¥
 	GasLPer100KM float64 `toml:"gas_l_per_100km"` // 对比油车百公里油耗(L)，默认 8.0
 	GasPricePerL float64 `toml:"gas_price_per_l"` // 对比汽油单价，默认 7.5
-	CacheDir     string  `toml:"cache_dir"`       // 报表临时缓存目录，默认 /tmp/teslamate-bot-reports（重启清空）
-	CacheTTLDays int     `toml:"cache_ttl_days"`  // 报表缓存天数，默认 7 天
+	CacheDir             string  `toml:"cache_dir"`               // 报表临时缓存目录，默认 /tmp/teslamate-bot-reports（重启清空）
+	CacheTTLDays         int     `toml:"cache_ttl_days"`          // 已封存完整周期缓存天数，默认 7 天
+	PartialCacheTTLHours int     `toml:"partial_cache_ttl_hours"` // 进行中周期（本周/本月/今年至今）缓存小时数，默认 12 小时
 }
 
 // TelegramConfig Telegram Bot配置
@@ -143,6 +144,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Report.CacheTTLDays <= 0 {
 		c.Report.CacheTTLDays = 7
+	}
+	if c.Report.PartialCacheTTLHours <= 0 {
+		c.Report.PartialCacheTTLHours = 12
 	}
 	return nil
 }

@@ -37,9 +37,9 @@ Bot 支持监控多辆 Tesla。每个 Telegram 会话（`chat_id`）可独立选
 
 Bot 支持生成驾驶导向的高清周期图片报告（纯 Go 矢量渲染，无需浏览器）：
 
-- `/report` 或主菜单「📊 用车报告」：打开周报 / 月报 / 年报选择菜单，也支持直接发送 `/report last-week`、`/report 2026-11`、`/report yearly`
+- `/report` 或主菜单「📊 用车报告」：打开周报 / 月报 / 年报选择菜单，支持 `/report last-week`、`/report 2026-11`、`/report yearly`，以及 `/report refresh <周期>` 强制重算
 - 年报以 3 张 3:4 卡片相册（`MediaGroup`）发送，包含年度总览、四季温度-续航 U 型曲线、满电续航演进、年度极速档案、单次逐秒遥测奇趣发现与 AI 深度复盘
-- **临时缓存**：生成的报告缓存于 `/tmp/teslamate-bot-reports`（默认 7 天内不重复生成，Bot 重启自动清空）
+- **智能临时缓存**：缓存于 `/tmp/teslamate-bot-reports`（已封存完整周期 7 天有效、进行中周期 12 小时有效且互不污染；复用 Telegram `file_id` 零流量秒发；LLM 异常降级时不污染缓存；Bot 重启自动清空）
 - **全局并发互斥**：同一时间全 Bot 仅允许生成一份报告（不论周报/月报/年报跨度）
 
 ### LLM 与代理配置说明（可选）
@@ -59,6 +59,7 @@ http_proxy = ""                        # 可选独立 LLM 代理地址
 [report]
 cache_dir = "/tmp/teslamate-bot-reports"
 cache_ttl_days = 7
+partial_cache_ttl_hours = 12
 ```
 
 ## 部署

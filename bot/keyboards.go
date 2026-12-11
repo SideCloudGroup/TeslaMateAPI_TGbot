@@ -82,3 +82,18 @@ func GetReportMenu() tgbotapi.InlineKeyboardMarkup {
 		),
 	)
 }
+
+// GetReportResultMenu 获取单页报告发送后的键盘（带强制重新生成入口）
+func GetReportResultMenu(periodArg string) tgbotapi.InlineKeyboardMarkup {
+	rows := [][]tgbotapi.InlineKeyboardButton{}
+	if periodArg != "" {
+		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("♻️ 重新生成本报告", "report_refresh_"+periodArg),
+			tgbotapi.NewInlineKeyboardButtonData("📊 切换周期", "report_menu"),
+		))
+	}
+	rows = append(rows, tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("🏠 主菜单", "back_main"),
+	))
+	return tgbotapi.NewInlineKeyboardMarkup(rows...)
+}
