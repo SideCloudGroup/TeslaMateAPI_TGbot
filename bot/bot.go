@@ -299,13 +299,18 @@ func (b *Bot) isGroupChat(chat *tgbotapi.Chat) bool {
 }
 
 func (b *Bot) handleCallbackQuery(query *tgbotapi.CallbackQuery) {
+	if query.Message == nil || query.Message.Chat == nil {
+		_, _ = b.api.Request(tgbotapi.NewCallback(query.ID, "❓ 无法处理该操作"))
+		return
+	}
 	if !b.isAuthorized(query.Message.Chat.ID) {
 		return
 	}
 
 	data := query.Data
 	chatID := query.Message.Chat.ID
-	messageID := query.Message.MessageID
+	// 照片等媒体消息没有正文，editMessageText 会被 Telegram 拒绝；改为发送新菜单消息。
+	messageID := callbackEditMessageID(query.Message)
 
 	log.Printf("收到回调: %s, ChatID=%d", data, chatID)
 
@@ -402,31 +407,14 @@ func (b *Bot) sendMainMenu(chatID int64, messageID int) {
 	}
 	text := b.handler.HandleStart(carName)
 	menu := GetMainMenu(b.showCarSwitch())
-
-	if messageID > 0 {
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
-		return
-	}
-
-	msg := tgbotapi.NewMessage(chatID, text)
-	msg.ReplyMarkup = menu
-	b.api.Send(msg)
+	b.sendOrEditMessage(chatID, messageID, text, &menu)
 }
 
 func (b *Bot) sendCars(chatID int64, messageID int) {
 	carID, _ := b.resolveCarID(chatID)
 	text, cars, err := b.handler.HandleCars(carID)
 	if err != nil {
-		text = fmt.Sprintf("❌ 获取车辆列表失败: %v", err)
-		if messageID > 0 {
-			edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
-			b.api.Send(edit)
-		} else {
-			msg := tgbotapi.NewMessage(chatID, text)
-			b.api.Send(msg)
-		}
+		b.sendOrEditMessage(chatID, messageID, fmt.Sprintf("❌ 获取车辆列表失败: %v", err), nil)
 		return
 	}
 
@@ -436,23 +424,13 @@ func (b *Bot) sendCars(chatID int64, messageID int) {
 	}
 
 	menu := GetCarSelectMenu(cars, carID)
-	if messageID > 0 {
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
-		return
-	}
-
-	msg := tgbotapi.NewMessage(chatID, text)
-	msg.ReplyMarkup = menu
-	b.api.Send(msg)
+	b.sendOrEditMessage(chatID, messageID, text, &menu)
 }
 
 func (b *Bot) handleRefresh(chatID int64, messageID int, refreshType string) {
 	carID, err := b.resolveCarID(chatID)
 	if err != nil {
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, b.carSelectErrorText())
-		b.api.Send(edit)
+		b.sendOrEditMessage(chatID, messageID, b.carSelectErrorText(), nil)
 		return
 	}
 
@@ -462,51 +440,40 @@ func (b *Bot) handleRefresh(chatID int64, messageID int, refreshType string) {
 		if err != nil {
 			text = fmt.Sprintf("❌ 获取车辆信息失败: %v", err)
 		}
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
 		menu := GetRefreshMenu("info")
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
+		b.sendOrEditMessage(chatID, messageID, text, &menu)
 
 	case "status":
 		text, err := b.handler.HandleStatus(carID)
 		if err != nil {
 			text = fmt.Sprintf("❌ 获取车辆状态失败: %s", html.EscapeString(err.Error()))
 		}
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
-		edit.ParseMode = tgbotapi.ModeHTML
 		menu := GetRefreshMenu("status")
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
+		b.sendOrEditMessageWithParseMode(chatID, messageID, text, &menu, tgbotapi.ModeHTML)
 
 	case "battery":
 		text, err := b.handler.HandleBattery(carID)
 		if err != nil {
 			text = fmt.Sprintf("❌ 获取电池健康度失败: %v", err)
 		}
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
 		menu := GetRefreshMenu("battery")
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
+		b.sendOrEditMessage(chatID, messageID, text, &menu)
 
 	case "charge":
 		text, err := b.handler.HandleCharge(carID)
 		if err != nil {
 			text = fmt.Sprintf("❌ 获取充电记录失败: %v", err)
 		}
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
 		menu := GetRefreshMenu("charge")
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
+		b.sendOrEditMessage(chatID, messageID, text, &menu)
 
 	case "drive":
 		text, err := b.handler.HandleDrive(carID)
 		if err != nil {
 			text = fmt.Sprintf("❌ 获取驾驶信息失败: %v", err)
 		}
-		edit := tgbotapi.NewEditMessageText(chatID, messageID, text)
 		menu := GetRefreshMenu("drive")
-		edit.ReplyMarkup = &menu
-		b.api.Send(edit)
+		b.sendOrEditMessage(chatID, messageID, text, &menu)
 	}
 }
 
@@ -842,8 +809,15 @@ func (b *Bot) sendOrEditMessageWithParseMode(chatID int64, messageID int, text s
 		if parseMode != "" {
 			edit.ParseMode = parseMode
 		}
-		b.api.Send(edit)
-		return
+		_, err := b.api.Send(edit)
+		if err == nil {
+			return
+		}
+		if !isEditMessageTextRejected(err) {
+			log.Printf("编辑消息失败: %v", err)
+			return
+		}
+		log.Printf("无法编辑原消息（将改为发送新消息）: %v", err)
 	}
 
 	msg := tgbotapi.NewMessage(chatID, text)
@@ -853,5 +827,34 @@ func (b *Bot) sendOrEditMessageWithParseMode(chatID int64, messageID int, text s
 	if parseMode != "" {
 		msg.ParseMode = parseMode
 	}
-	b.api.Send(msg)
+	if _, err := b.api.Send(msg); err != nil {
+		log.Printf("发送消息失败: %v", err)
+	}
+}
+
+// canEditMessageText 判断能否用 editMessageText 原地改写该消息。
+// 照片/视频等媒体消息只有 caption，没有 text，Telegram 会拒绝 editMessageText。
+func canEditMessageText(msg *tgbotapi.Message) bool {
+	return msg != nil && strings.TrimSpace(msg.Text) != ""
+}
+
+// callbackEditMessageID 返回可用于原地编辑的 messageID；媒体消息返回 0，迫使调用方发送新消息。
+func callbackEditMessageID(msg *tgbotapi.Message) int {
+	if !canEditMessageText(msg) {
+		return 0
+	}
+	return msg.MessageID
+}
+
+func isEditMessageTextRejected(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	if strings.Contains(s, "message is not modified") {
+		return false
+	}
+	return strings.Contains(s, "there is no text in the message to edit") ||
+		strings.Contains(s, "message can't be edited") ||
+		strings.Contains(s, "message to edit not found")
 }
