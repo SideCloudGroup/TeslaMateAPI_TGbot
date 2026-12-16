@@ -179,13 +179,8 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		displayName = car.CarName
 	}
 
-	// 格式化车辆状态
-	stateEmoji := "🔴"
-	if status.State == "online" {
-		stateEmoji = "🟢"
-	} else if status.State == "asleep" {
-		stateEmoji = "🟡"
-	}
+	stateEmoji, stateText := formatVehicleState(status.State)
+	lockStatus := formatLockStatus(status.CarStatusInfo.Locked)
 
 	// 充电状态
 	chargingStatus := "未充电"
@@ -233,6 +228,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		"🚗 %s (Model %s)\n"+
 			"━━━━━━━━━━━━━━━━━━━━\n"+
 			"%s 车辆状态: %s\n"+
+			"🔐 车锁状态: %s\n"+
 			"%s"+
 			"<pre>%s</pre>\n"+
 			"🔋 电量: %d%% (%.2f %s)\n"+
@@ -247,7 +243,8 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		html.EscapeString(displayName),
 		html.EscapeString(status.CarDetails.Model),
 		stateEmoji,
-		html.EscapeString(status.State),
+		html.EscapeString(stateText),
+		lockStatus,
 		speedLine,
 		diagram,
 		status.BatteryDetails.BatteryLevel,
@@ -281,6 +278,37 @@ func isRealtimeStatusEmpty(status models.CarStatus) bool {
 		return false
 	}
 	return true
+}
+
+func formatVehicleState(state string) (emoji, text string) {
+	switch state {
+	case "online":
+		return "🟢", "在线"
+	case "asleep":
+		return "🟡", "休眠"
+	case "offline":
+		return "🔴", "离线"
+	case "driving":
+		return "🔵", "行驶中"
+	case "charging":
+		return "🟠", "充电中"
+	case "updating":
+		return "🟣", "系统更新中"
+	case "suspended":
+		return "⚪", "监控暂停"
+	default:
+		if state == "" {
+			return "⚪", "未知"
+		}
+		return "⚪", "未知状态 (" + state + ")"
+	}
+}
+
+func formatLockStatus(locked bool) string {
+	if locked {
+		return "🔒 已锁定"
+	}
+	return "🔓 未锁定"
 }
 
 func (h *Handler) buildStatusUnavailableText(carID int, carName string) string {
