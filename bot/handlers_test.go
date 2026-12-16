@@ -43,8 +43,8 @@ func TestFormatLockStatus(t *testing.T) {
 		locked bool
 		want   string
 	}{
-		{true, "🔒 已锁定"},
-		{false, "🔓 未锁定"},
+		{true, "已锁定"},
+		{false, "未锁定"},
 	}
 	for _, tt := range tests {
 		if got := formatLockStatus(tt.locked); got != tt.want {

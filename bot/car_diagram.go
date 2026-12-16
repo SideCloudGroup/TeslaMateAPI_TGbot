@@ -46,9 +46,8 @@ func buildCarDiagram(status models.CarStatus, units models.Units) string {
 	if !info.Locked {
 		lock = "🔓"
 	}
-	// emoji 约占 2 列；电量固定 4 列，再补空格使车身内显示宽度约 10
-	bat := fmt.Sprintf("%3d%%", int(status.BatteryDetails.BatteryLevel))
-	center := lock + " " + bat + "   "
+	// emoji 约占 2 列；车身内宽 10 列，左右各补 4 空格使锁居中
+	center := "    " + lock + "    "
 
 	plug := " "
 	if status.ChargingDetails.PluggedIn {

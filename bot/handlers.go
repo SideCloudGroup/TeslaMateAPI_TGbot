@@ -131,6 +131,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 			"📲 版本: %s\n"+
 			"🎨 颜色: %s\n"+
 			"🛞 轮毂: %s\n"+
+			"🪽 尾翼: %s\n"+
 			"📊 效率: %.2f kWh/km\n"+
 			"━━━━━━━━━━━━━━━━━━━━\n"+
 			"📈 统计数据:\n"+
@@ -144,6 +145,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 		version,
 		car.CarExterior.ExteriorColor,
 		car.CarExterior.WheelType,
+		formatSpoilerType(car.CarExterior.SpoilerType),
 		car.CarDetails.Efficiency,
 		car.TeslaMateStats.TotalCharges,
 		car.TeslaMateStats.TotalDrives,
@@ -197,6 +199,11 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		windowStatus = "⚠️ 开启"
 	}
 
+	doorStatus := "已关闭"
+	if status.CarStatusInfo.DoorsOpen {
+		doorStatus = "⚠️ 开启"
+	}
+
 	sentryStatus := "关闭"
 	if status.CarStatusInfo.SentryMode {
 		sentryStatus = "✅ 开启"
@@ -235,7 +242,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 			"🔌 充电: %s\n"+
 			"🌡️ 车内温度: %.1f°%s\n"+
 			"🌡️ 车外温度: %.1f°%s\n"+
-			"🪟 车窗: %s\n"+
+			"🪟 车窗: %s | 🚪 车门: %s\n"+
 			"🚨 哨兵模式: %s\n"+
 			"%s"+
 			"📏 里程: %.2f %s\n"+
@@ -256,6 +263,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		status.ClimateDetails.OutsideTemp,
 		html.EscapeString(units.UnitOfTemperature),
 		windowStatus,
+		doorStatus,
 		sentryStatus,
 		todayDriveLine,
 		status.Odometer,
@@ -306,9 +314,34 @@ func formatVehicleState(state string) (emoji, text string) {
 
 func formatLockStatus(locked bool) string {
 	if locked {
-		return "🔒 已锁定"
+		return "已锁定"
 	}
-	return "🔓 未锁定"
+	return "未锁定"
+}
+
+// formatSpoilerType 将尾翼类型翻译为中文显示
+func formatSpoilerType(s string) string {
+	switch s {
+	case "Active":
+		return "主动式"
+	case "Passive":
+		return "固定式"
+	case "None":
+		return "无"
+	case "":
+		return "未知"
+	default:
+		return s
+	}
+}
+
+// formatRangeAchievement 计算续航达成率：实际行驶里程 / 消耗的表显额定续航
+func formatRangeAchievement(distance, startRange, endRange float64) string {
+	consumed := startRange - endRange
+	if consumed <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.1f%%", distance/consumed*100)
 }
 
 func (h *Handler) buildStatusUnavailableText(carID int, carName string) string {
@@ -463,6 +496,7 @@ func (h *Handler) HandleDrive(carID int) (string, error) {
 			"📊 表显: %.2f → %.2f %s\n"+
 			"🔋 电量: %d%% → %d%%\n"+
 			"📏 续航: %.0f → %.0f %s\n"+
+			"🎯 续航达成率: %s\n"+
 			"⚡ 能耗: %.2f kWh (%.0f Wh/%s)\n"+
 			"⚡ 峰值功率: 输出 %.0f kW | 输入 %.0f kW\n"+
 			"🌡️ 车外/车内: %.1f°%s / %.1f°%s\n"+
@@ -481,6 +515,7 @@ func (h *Handler) HandleDrive(carID int) (string, error) {
 		drive.RangeRated.StartRange,
 		drive.RangeRated.EndRange,
 		units.UnitOfLength,
+		formatRangeAchievement(drive.OdometerDetails.OdometerDistance, drive.RangeRated.StartRange, drive.RangeRated.EndRange),
 		drive.EnergyConsumedNet,
 		drive.ConsumptionNet,
 		units.UnitOfLength,
