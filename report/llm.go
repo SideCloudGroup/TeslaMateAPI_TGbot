@@ -275,7 +275,7 @@ func buildLLMPayload(data *ReportData) llmSummaryPayload {
 		Period:           data.Window.Title,
 		PeriodType:       data.Window.Type,
 		DateRange:        data.Window.Subtitle,
-		Car:              fmt.Sprintf("%s (Model %s %s)", data.Car.Name, data.Car.Model, data.Car.TrimBadging),
+		Car:              fmt.Sprintf("%s (%s)", data.Car.Name, DisplayCarModel(data.Car.Model, data.Car.TrimBadging)),
 		OdometerKM:       round1(data.Car.CurrentOdometer),
 		Currency:         data.Currency,
 		KPI:              data.KPI,

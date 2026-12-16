@@ -278,7 +278,7 @@ func drawHeroHeader(dc *gg.Context, fb *FontBook, data *report.ReportData, pageB
 
 	// 顶行：周期徽章 + 车型 + 日期范围
 	pw := drawPill(dc, fb, MarginX, y, 15, true, pageBadge, accent, withAlpha(accent, 0.15), withAlpha(accent, 0.45))
-	carText := fmt.Sprintf("%s  ·  Model %s %s", data.Car.Name, data.Car.Model, data.Car.TrimBadging)
+	carText := fmt.Sprintf("%s  ·  %s", data.Car.Name, report.DisplayCarModel(data.Car.Model, data.Car.TrimBadging))
 	dc.SetFontFace(fb.Face(18, true))
 	setCol(dc, ColTextSec)
 	dc.DrawStringAnchored(carText, MarginX+pw+14, y+21, 0, 0)
