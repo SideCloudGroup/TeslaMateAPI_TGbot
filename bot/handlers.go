@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -71,14 +72,14 @@ func (h *Handler) HandleCars(selectedID int) (string, []models.Car, error) {
 
 	var b strings.Builder
 	b.WriteString("🚗 车辆列表\n")
-	b.WriteString("━━━━━━━━━━━━━━━━━━━━\n")
+	b.WriteString("━━━━━━━━━━━━━━━━━━\n")
 	for _, car := range cars {
 		marker := "  "
 		if car.CarID == selectedID {
 			marker = "✅"
 		}
 		b.WriteString(fmt.Sprintf("%s %s (Model %s)\n", marker, car.Name, car.CarDetails.Model))
-		b.WriteString(fmt.Sprintf("   ID: %d | 颜色: %s\n", car.CarID, car.CarExterior.ExteriorColor))
+		b.WriteString(fmt.Sprintf("   ID: %d | 颜色: %s\n", car.CarID, formatExteriorColor(car.CarExterior.ExteriorColor)))
 	}
 	b.WriteString("\n请选择要查看的车辆：")
 	return b.String(), cars, nil
@@ -124,7 +125,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 
 	return fmt.Sprintf(
 		"📋 车辆详细信息\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"🚗 名称: %s\n"+
 			"📱 型号: Model %s %s\n"+
 			"🔢 VIN: %s\n"+
@@ -133,7 +134,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 			"🛞 轮毂: %s\n"+
 			"🪽 尾翼: %s\n"+
 			"📊 效率: %.2f kWh/km\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"📈 统计数据:\n"+
 			"  🔌 总充电次数: %d\n"+
 			"  🚙 总行驶次数: %d\n"+
@@ -143,8 +144,8 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 		car.CarDetails.TrimBadging,
 		maskVIN(car.CarDetails.VIN),
 		version,
-		car.CarExterior.ExteriorColor,
-		car.CarExterior.WheelType,
+		formatExteriorColor(car.CarExterior.ExteriorColor),
+		formatWheelType(car.CarExterior.WheelType),
 		formatSpoilerType(car.CarExterior.SpoilerType),
 		car.CarDetails.Efficiency,
 		car.TeslaMateStats.TotalCharges,
@@ -233,7 +234,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 
 	return fmt.Sprintf(
 		"🚗 %s (Model %s)\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"%s 车辆状态: %s\n"+
 			"🔐 车锁状态: %s\n"+
 			"%s"+
@@ -335,6 +336,57 @@ func formatSpoilerType(s string) string {
 	}
 }
 
+// formatExteriorColor 将外观颜色翻译为中文显示，匹配不上的保留原文
+func formatExteriorColor(color string) string {
+	switch strings.ToLower(strings.TrimSpace(color)) {
+	case "":
+		return ""
+	case "black":
+		return "黑色"
+	case "white":
+		return "白色"
+	case "blue":
+		return "蓝色"
+	case "red":
+		return "红色"
+	case "green":
+		return "绿色"
+	case "grey", "gray":
+		return "灰色"
+	case "silver":
+		return "银色"
+	case "midnight silver", "midnight silver metallic":
+		return "午夜银金属漆"
+	case "deep blue metallic":
+		return "深蓝金属漆"
+	case "quicksilver":
+		return "快银"
+	default:
+		return strings.TrimSpace(color)
+	}
+}
+
+// wheelNamePattern 匹配「名称 + 空格或连字符 + 两位尺寸」的轮毂型号
+var wheelNamePattern = regexp.MustCompile("^(\\D+?)[ -]+(\\d{2})$")
+
+// knownWheelNames 允许本地化的轮毂名称（小写匹配）
+var knownWheelNames = map[string]bool{"aero": true, "gemini": true, "nova": true, "photon": true}
+
+// formatWheelType 将已知轮毂名本地化为「N 英寸 名称」，匹配不上的保留原文
+func formatWheelType(wheel string) string {
+	trimmed := strings.TrimSpace(wheel)
+	m := wheelNamePattern.FindStringSubmatch(trimmed)
+	if m == nil {
+		return trimmed
+	}
+	name := strings.ToLower(m[1])
+	if !knownWheelNames[name] {
+		return trimmed
+	}
+	display := strings.ToUpper(name[:1]) + name[1:]
+	return fmt.Sprintf("%s 英寸 %s", m[2], display)
+}
+
 // formatRangeAchievement 计算续航达成率：实际行驶里程 / 消耗的表显额定续航
 func formatRangeAchievement(distance, startRange, endRange float64) string {
 	consumed := startRange - endRange
@@ -348,7 +400,7 @@ func (h *Handler) buildStatusUnavailableText(carID int, carName string) string {
 	if carName == "" {
 		carName = fmt.Sprintf("车辆 #%d", carID)
 	}
-	text := fmt.Sprintf("🚗 %s\n━━━━━━━━━━━━━━━━━━━━\n暂无最后状态数据", html.EscapeString(carName))
+	text := fmt.Sprintf("🚗 %s\n━━━━━━━━━━━━━━━━━━\n暂无最后状态数据", html.EscapeString(carName))
 	if todayDistance, todayCount, todayUnits, err := h.client.GetTodayDriveDistance(carID); err == nil && todayCount > 0 {
 		lengthUnit := "km"
 		if todayUnits != nil && todayUnits.UnitOfLength != "" {
@@ -391,7 +443,7 @@ func (h *Handler) HandleBattery(carID int) (string, error) {
 
 	return fmt.Sprintf(
 		"🔋 电池健康度\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"%s 健康度: %.2f%%\n"+
 			"📊 当前容量: %.2f kWh\n"+
 			"📊 最大容量: %.2f kWh\n"+
@@ -424,7 +476,7 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 
 	return fmt.Sprintf(
 		"🔌 最新充电记录\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"📅 日期: %s\n"+
 			"🕐 开始: %s\n"+
 			"🕐 结束: %s\n"+
@@ -487,7 +539,7 @@ func (h *Handler) HandleDrive(carID int) (string, error) {
 
 	return fmt.Sprintf(
 		"🚗 最近一次驾驶\n"+
-			"━━━━━━━━━━━━━━━━━━━━\n"+
+			"━━━━━━━━━━━━━━━━━━\n"+
 			"📅 日期: %s\n"+
 			"🕐 开始: %s\n"+
 			"🕐 结束: %s\n"+
