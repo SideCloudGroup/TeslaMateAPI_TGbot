@@ -50,18 +50,28 @@ func TestHandleStatusSeparatorIs18(t *testing.T) {
 
 func TestFormatExteriorColor(t *testing.T) {
 	tests := []struct{ raw, want string }{
+		{"PearlWhite", "珍珠白"},
+		{"Quicksilver", "快银"},
+		{"MidnightSilver", "午夜银"},
+		{"DeepBlue", "深海蓝"},
+		{"MarineBlue", "海洋蓝"},
+		{"FrostBlue", "寒霜蓝"},
+		{"StealthGrey", "星空灰"},
+		{"UltraRed", "烈焰红"},
+		{"DiamondBlack", "钻石黑"},
+		{"Obsidian", "曜石黑"},
+		{"SignatureRed", "顶级红"},
+		{"SequoiaGreen", "红杉绿"},
+		{"GlacierBlue", "冰河蓝"},
+		{"SolidBlack", "黑色"},
 		{"Black", "黑色"},
 		{"white", "白色"},
-		{" Blue ", "蓝色"},
-		{"Red", "红色"},
-		{"Green", "绿色"},
-		{"Grey", "灰色"},
-		{"Gray", "灰色"},
 		{"Silver", "银色"},
-		{"Midnight Silver Metallic", "午夜银金属漆"},
-		{"Deep Blue Metallic", "深蓝金属漆"},
-		{"Quicksilver", "快银"},
-		{"Creme Custom", "Creme Custom"},
+		{"Grey", "灰色"},
+		{"Midnight Silver Metallic", "午夜银"},
+		{"Deep Blue Metallic", "深海蓝"},
+		{"Midnight-Silver-Metallic", "午夜银"},
+		{"unknowncustom color", "unknowncustom color"},
 		{"", ""},
 	}
 	for _, tt := range tests {
@@ -73,13 +83,17 @@ func TestFormatExteriorColor(t *testing.T) {
 
 func TestFormatWheelType(t *testing.T) {
 	tests := []struct{ raw, want string }{
+		{"Apollo19MetallicShadow", "19 英寸 Apollo（Metallic Shadow 涂装）"},
+		{"Wishbone19Staggered", "19 英寸 Wishbone（前后配）"},
 		{"Aero 18", "18 英寸 Aero"},
 		{"Aero-19", "19 英寸 Aero"},
 		{"gemini 19", "19 英寸 Gemini"},
-		{"Nova 19", "19 英寸 Nova"},
+		{"Nova19", "19 英寸 Nova"},
 		{"Photon 18", "18 英寸 Photon"},
-		{"Aero18", "Aero18"},
+		{"Aero18", "18 英寸 Aero"},
+		{"Apollo19", "19 英寸 Apollo"},
 		{"Oceania 20", "Oceania 20"},
+		{"FooBar20", "FooBar20"},
 		{"", ""},
 	}
 	for _, tt := range tests {

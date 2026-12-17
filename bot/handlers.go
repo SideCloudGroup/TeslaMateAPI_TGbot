@@ -336,46 +336,66 @@ func formatSpoilerType(s string) string {
 	}
 }
 
-// formatExteriorColor 将外观颜色翻译为中文显示，匹配不上的保留原文
-func formatExteriorColor(color string) string {
-	switch strings.ToLower(strings.TrimSpace(color)) {
-	case "":
-		return ""
-	case "black":
-		return "黑色"
-	case "white":
-		return "白色"
-	case "blue":
-		return "蓝色"
-	case "red":
-		return "红色"
-	case "green":
-		return "绿色"
-	case "grey", "gray":
-		return "灰色"
-	case "silver":
-		return "银色"
-	case "midnight silver", "midnight silver metallic":
-		return "午夜银金属漆"
-	case "deep blue metallic":
-		return "深蓝金属漆"
-	case "quicksilver":
-		return "快银"
-	default:
-		return strings.TrimSpace(color)
-	}
+// normalizeCode 将连写/空格/连字符等形态统一为小写紧凑串，便于查表
+func normalizeCode(s string) string {
+	return strings.ToLower(strings.NewReplacer(" ", "", "-", "", "_", "").Replace(strings.TrimSpace(s)))
 }
 
-// wheelNamePattern 匹配「名称 + 空格或连字符 + 两位尺寸」的轮毂型号
-var wheelNamePattern = regexp.MustCompile("^(\\D+?)[ -]+(\\d{2})$")
+// exteriorColorNames 兼容 Tesla 车漆代码（PearlWhite 连写）、营销全名与老短色名
+var exteriorColorNames = map[string]string{
+	"pearlwhite": "珍珠白", "pearlwhitemulticoat": "珍珠白",
+	"quicksilver":    "快银",
+	"midnightsilver": "午夜银", "midnightsilvermetallic": "午夜银",
+	"deepblue": "深海蓝", "deepbluemetallic": "深海蓝",
+	"marineblue": "海洋蓝", "frostblue": "寒霜蓝",
+	"glacierblue": "冰河蓝", "glacier": "冰河蓝",
+	"stealthgrey": "星空灰", "stealthgray": "星空灰",
+	"ultrared": "烈焰红", "multicoatred": "多层红", "signaturered": "顶级红", "purered": "中国红",
+	"diamondblack": "钻石黑", "stardiamondblack": "钻石黑",
+	"obsidian": "曜石黑", "obsidianblack": "曜石黑",
+	"sequoiagreen": "红杉绿",
+	"black":        "黑色", "solidblack": "黑色", "darkblack": "黑色",
+	"white": "白色", "blue": "蓝色", "red": "红色", "green": "绿色", "brown": "棕色",
+	"silver": "银色", "grey": "灰色", "gray": "灰色",
+}
 
-// knownWheelNames 允许本地化的轮毂名称（小写匹配）
-var knownWheelNames = map[string]bool{"aero": true, "gemini": true, "nova": true, "photon": true}
+// colorKeywordHints 未收录名称的基础色兜底
+var colorKeywordHints = []struct{ key, zh string }{
+	{"red", "红色"}, {"blue", "蓝色"}, {"green", "绿色"}, {"silver", "银色"},
+	{"grey", "灰色"}, {"gray", "灰色"}, {"black", "黑色"}, {"white", "白色"}, {"brown", "棕色"},
+}
 
-// formatWheelType 将已知轮毂名本地化为「N 英寸 名称」，匹配不上的保留原文
+// formatExteriorColor 将外观颜色翻译为中文显示，匹配不上的保留原文
+func formatExteriorColor(color string) string {
+	trimmed := strings.TrimSpace(color)
+	if trimmed == "" {
+		return ""
+	}
+	norm := normalizeCode(trimmed)
+	if zh, ok := exteriorColorNames[norm]; ok {
+		return zh
+	}
+	for _, hint := range colorKeywordHints {
+		if strings.Contains(norm, hint.key) {
+			return hint.zh
+		}
+	}
+	return trimmed
+}
+
+// wheelModelPattern 解析「轮毂名 + 尺寸 + 可选涂装」的连写或带分隔写法
+var wheelModelPattern = regexp.MustCompile("^([A-Za-z]+)[- _]*(1[5-9]|2[0-5])(.*)$")
+
+// knownWheelNames 允许本地化解析的轮毂名（小写）
+var knownWheelNames = map[string]bool{"aero": true, "gemini": true, "nova": true, "photon": true, "apollo": true, "wishbone": true, "induction": true}
+
+// wheelFinishNames 已知涂装修饰词翻译
+var wheelFinishNames = map[string]string{"metallicshadow": "Metallic Shadow 涂装", "staggered": "前后配"}
+
+// formatWheelType 已知轮毂解析为「N 英寸 名称（涂装）」，匹配不上的保留原文
 func formatWheelType(wheel string) string {
 	trimmed := strings.TrimSpace(wheel)
-	m := wheelNamePattern.FindStringSubmatch(trimmed)
+	m := wheelModelPattern.FindStringSubmatch(trimmed)
 	if m == nil {
 		return trimmed
 	}
@@ -384,7 +404,16 @@ func formatWheelType(wheel string) string {
 		return trimmed
 	}
 	display := strings.ToUpper(name[:1]) + name[1:]
-	return fmt.Sprintf("%s 英寸 %s", m[2], display)
+	result := m[2] + " 英寸 " + display
+	suffix := normalizeCode(m[3])
+	if suffix != "" {
+		zh, ok := wheelFinishNames[suffix]
+		if !ok {
+			zh = strings.TrimSpace(m[3])
+		}
+		result += "（" + zh + "）"
+	}
+	return result
 }
 
 // formatRangeAchievement 计算续航达成率：实际行驶里程 / 消耗的表显额定续航
