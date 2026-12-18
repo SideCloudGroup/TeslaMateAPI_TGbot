@@ -510,6 +510,7 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 			"🕐 开始: %s\n"+
 			"🕐 结束: %s\n"+
 			"⏱️ 时长: %s\n"+
+			"🔌 充电类型: %s\n"+
 			"⚡ 充入电量: %.2f kWh\n"+
 			"🔋 电量变化: %d%% → %d%%\n"+
 			"📏 续航增加: %.0f km → %.0f km\n"+
@@ -520,6 +521,7 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 		startTime,
 		endTime,
 		charge.DurationStr,
+		formatChargeType(charge.ElectricalStats.IsDC),
 		charge.ChargeEnergyAdded,
 		charge.BatteryDetails.StartBatteryLevel,
 		charge.BatteryDetails.EndBatteryLevel,
@@ -529,6 +531,14 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 		charge.Cost,
 		charge.OutsideTempAvg,
 	), nil
+}
+
+// formatChargeType 按充电采样中是否出现直流快充判定充电类型
+func formatChargeType(isDC bool) string {
+	if isDC {
+		return "直流快充"
+	}
+	return "交流慢充"
 }
 
 func formatChargeElectricalDetails(stats models.ChargeElectricalStats) string {
