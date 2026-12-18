@@ -366,6 +366,11 @@ func (b *Bot) handleCallbackQuery(query *tgbotapi.CallbackQuery) {
 		b.api.Request(callback)
 		b.sendDrive(chatID, messageID)
 
+	case data == "llm_probe":
+		callback := tgbotapi.NewCallback(query.ID, "开始探测 LLM...")
+		b.api.Request(callback)
+		go b.sendLLMProbe(chatID)
+
 	case data == "report_menu":
 		callback := tgbotapi.NewCallback(query.ID, "")
 		b.api.Request(callback)
@@ -679,6 +684,7 @@ func (b *Bot) sendReport(chatID int64, periodArg string, forceRefresh bool) {
 	if llmErr != nil {
 		mainCaption += "\n⚠️ AI 洞察调用失败，已降级为本地规则分析（本次未缓存）"
 	}
+	mainCaption += "\n" + formatLLMTimingLine(data.Timings)
 
 	cachedPages := make([]report.CachedPage, 0, len(pages))
 	for _, p := range pages {

@@ -78,6 +78,9 @@ func GetReportMenu() tgbotapi.InlineKeyboardMarkup {
 			tgbotapi.NewInlineKeyboardButtonData("🏆 年度报告 (3图相册)", "report_yearly"),
 		),
 		tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("🔍 测试 LLM 连通性", "llm_probe"),
+		),
+		tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData("🏠 主菜单", "back_main"),
 		),
 	)
