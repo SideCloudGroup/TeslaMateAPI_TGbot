@@ -136,6 +136,7 @@ func commandRegistrationPlan() ([]tgbotapi.BotCommand, []tgbotapi.BotCommandScop
 		{Command: "charge", Description: "最新充电"},
 		{Command: "drive", Description: "最近驾驶"},
 		{Command: "report", Description: "周报/月报/年报图片"},
+		{Command: "version", Description: "查看当前版本与更新"},
 	}
 	scopes := []tgbotapi.BotCommandScope{
 		tgbotapi.NewBotCommandScopeDefault(),
@@ -280,6 +281,12 @@ func (b *Bot) handleCommand(message *tgbotapi.Message) {
 	case "help":
 		text := b.handler.HandleHelp()
 		msg := tgbotapi.NewMessage(chatID, text)
+		b.api.Send(msg)
+
+	case "version":
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		msg := tgbotapi.NewMessage(chatID, b.handler.HandleVersion(ctx))
 		b.api.Send(msg)
 
 	case "cars":
