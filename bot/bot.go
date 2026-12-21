@@ -121,20 +121,43 @@ func redactProxyURL(proxyURL string) string {
 	return u.String()
 }
 
+// commandRegistrationPlan 返回需要注册的命令清单与目标指令 scope。
+// scope 语义见 Telegram Bot API setMyCommands：default 为全局默认；
+// all_private_chats / all_group_chats 显式覆盖私聊与群组两类会话的菜单。
+// all_chat_administrators 经确认不注册（避免管理员会话出现用不到的菜单）。
+func commandRegistrationPlan() ([]tgbotapi.BotCommand, []tgbotapi.BotCommandScope) {
+	commands := []tgbotapi.BotCommand{
+		{Command: "start", Description: "开始使用 / 主菜单"},
+		{Command: "help", Description: "查看帮助与可用命令"},
+		{Command: "cars", Description: "查看并切换车辆"},
+		{Command: "info", Description: "车辆信息"},
+		{Command: "status", Description: "当前状态"},
+		{Command: "battery", Description: "电池健康"},
+		{Command: "charge", Description: "最新充电"},
+		{Command: "drive", Description: "最近驾驶"},
+		{Command: "report", Description: "周报/月报/年报图片"},
+	}
+	scopes := []tgbotapi.BotCommandScope{
+		tgbotapi.NewBotCommandScopeDefault(),
+		tgbotapi.NewBotCommandScopeAllPrivateChats(),
+		tgbotapi.NewBotCommandScopeAllGroupChats(),
+	}
+	return commands, scopes
+}
+
 func (b *Bot) registerCommands() error {
-	cfg := tgbotapi.NewSetMyCommands(
-		tgbotapi.BotCommand{Command: "start", Description: "开始使用 / 主菜单"},
-		tgbotapi.BotCommand{Command: "help", Description: "查看帮助与可用命令"},
-		tgbotapi.BotCommand{Command: "cars", Description: "查看并切换车辆"},
-		tgbotapi.BotCommand{Command: "info", Description: "车辆信息"},
-		tgbotapi.BotCommand{Command: "status", Description: "当前状态"},
-		tgbotapi.BotCommand{Command: "battery", Description: "电池健康"},
-		tgbotapi.BotCommand{Command: "charge", Description: "最新充电"},
-		tgbotapi.BotCommand{Command: "drive", Description: "最近驾驶"},
-		tgbotapi.BotCommand{Command: "report", Description: "周报/月报/年报图片"},
-	)
-	_, err := b.api.Request(cfg)
-	return err
+	commands, scopes := commandRegistrationPlan()
+	var failed []string
+	for _, scope := range scopes {
+		cfg := tgbotapi.NewSetMyCommandsWithScope(scope, commands...)
+		if _, err := b.api.Request(cfg); err != nil {
+			failed = append(failed, fmt.Sprintf("%s: %v", scope.Type, err))
+		}
+	}
+	if len(failed) > 0 {
+		return fmt.Errorf("部分指令范围注册失败: %s", strings.Join(failed, "; "))
+	}
+	return nil
 }
 
 // Start 启动Bot
