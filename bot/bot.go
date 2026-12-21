@@ -124,7 +124,7 @@ func redactProxyURL(proxyURL string) string {
 // commandRegistrationPlan 返回需要注册的命令清单与目标指令 scope。
 // scope 语义见 Telegram Bot API setMyCommands：default 为全局默认；
 // all_private_chats / all_group_chats 显式覆盖私聊与群组两类会话的菜单。
-// all_chat_administrators 经确认不注册（避免管理员会话出现用不到的菜单）。
+// all_chat_administrators 让各会话管理员看到命令菜单（2026-12-21 owner 复决纳入）。
 func commandRegistrationPlan() ([]tgbotapi.BotCommand, []tgbotapi.BotCommandScope) {
 	commands := []tgbotapi.BotCommand{
 		{Command: "start", Description: "开始使用 / 主菜单"},
@@ -142,6 +142,7 @@ func commandRegistrationPlan() ([]tgbotapi.BotCommand, []tgbotapi.BotCommandScop
 		tgbotapi.NewBotCommandScopeDefault(),
 		tgbotapi.NewBotCommandScopeAllPrivateChats(),
 		tgbotapi.NewBotCommandScopeAllGroupChats(),
+		tgbotapi.NewBotCommandScopeAllChatAdministrators(),
 	}
 	return commands, scopes
 }

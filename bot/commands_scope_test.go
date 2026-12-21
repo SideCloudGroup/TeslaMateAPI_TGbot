@@ -21,12 +21,10 @@ func TestCommandRegistrationScopes(t *testing.T) {
 	for _, s := range scopes {
 		types[s.Type] = true
 	}
-	for _, want := range []string{"default", "all_private_chats", "all_group_chats"} {
+	// 2026-12-21 owner 复决：all_chat_administrators 也纳入注册
+	for _, want := range []string{"default", "all_private_chats", "all_group_chats", "all_chat_administrators"} {
 		if !types[want] {
 			t.Errorf("scope %q missing from registration plan", want)
 		}
-	}
-	if types["all_chat_administrators"] {
-		t.Error("all_chat_administrators should NOT be registered per user decision")
 	}
 }
