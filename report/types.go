@@ -46,13 +46,13 @@ type ReportData struct {
 	Updates     []OTAUpdate        `json:"updates,omitempty"`
 
 	// 图表序列数据
-	DailySeries   []DailyPoint    `json:"daily_series,omitempty"`
-	MonthlySeries []MonthlyPoint  `json:"monthly_series,omitempty"`
-	HourlyCounts  [24]int         `json:"hourly_counts"`
-	WeekdayDist   [7]float64      `json:"weekday_dist"`   // 0=周一 .. 6=周日
-	WeekdayCounts [7]int          `json:"weekday_counts"` // 0=周一 .. 6=周日
-	TempBuckets   []TempBucket    `json:"temp_buckets,omitempty"`
-	RangeTrend    []RangePoint    `json:"range_trend,omitempty"`
+	DailySeries   []DailyPoint         `json:"daily_series,omitempty"`
+	MonthlySeries []MonthlyPoint       `json:"monthly_series,omitempty"`
+	HourlyCounts  [24]int              `json:"hourly_counts"`
+	WeekdayDist   [7]float64           `json:"weekday_dist"`   // 0=周一 .. 6=周日
+	WeekdayCounts [7]int               `json:"weekday_counts"` // 0=周一 .. 6=周日
+	TempBuckets   []TempBucket         `json:"temp_buckets,omitempty"`
+	RangeTrend    []RangePoint         `json:"range_trend,omitempty"`
 	ChargeSites   []ChargeSite         `json:"charge_sites,omitempty"`
 	TopDriveRoute []GeoPoint           `json:"top_drive_route,omitempty"`
 	TopAreas      []AreaFrequency      `json:"top_areas,omitempty"`
@@ -178,8 +178,8 @@ type CommuteSignal struct {
 	WeekendTrips       int     `json:"weekend_trips"`
 	WeekdayAvgDailyKM  float64 `json:"weekday_avg_daily_km"`
 	WeekendAvgDailyKM  float64 `json:"weekend_avg_daily_km"`
-	LateNightTrips     int     `json:"late_night_trips"`     // 22:00 - 05:00
-	EarlyMorningTrips  int     `json:"early_morning_trips"`  // 05:00 - 07:00
+	LateNightTrips     int     `json:"late_night_trips"`      // 22:00 - 05:00
+	EarlyMorningTrips  int     `json:"early_morning_trips"`   // 05:00 - 07:00
 	LatestDriveEndTime string  `json:"latest_drive_end_time"` // 最晚一次结束时间 HH:MM (日期)
 	EarliestStartTime  string  `json:"earliest_start_time"`   // 最早一次出发时间 HH:MM (日期)
 	MaxConsecutiveDays int     `json:"max_consecutive_days"`
@@ -187,34 +187,34 @@ type CommuteSignal struct {
 
 // DrivingStyleSignal 右脚风格与行程结构
 type DrivingStyleSignal struct {
-	Power300Count   int     `json:"power_300_count"`
-	Power300RatePct float64 `json:"power_300_rate_pct"`
-	Power200Count   int     `json:"power_200_count"`
-	Power200RatePct float64 `json:"power_200_rate_pct"`
-	ShortTripsLT5   int     `json:"short_trips_lt5"`
-	CommuteTrips5_30 int    `json:"commute_trips_5_30"`
-	MidTrips30_100  int     `json:"mid_trips_30_100"`
-	LongTripsGE100  int     `json:"long_trips_ge100"`
-	LongTripsDistKM float64 `json:"long_trips_dist_km"`
-	AvgTripDistKM   float64 `json:"avg_trip_dist_km"`
-	AvgTripMin      float64 `json:"avg_trip_min"`
+	Power300Count    int     `json:"power_300_count"`
+	Power300RatePct  float64 `json:"power_300_rate_pct"`
+	Power200Count    int     `json:"power_200_count"`
+	Power200RatePct  float64 `json:"power_200_rate_pct"`
+	ShortTripsLT5    int     `json:"short_trips_lt5"`
+	CommuteTrips5_30 int     `json:"commute_trips_5_30"`
+	MidTrips30_100   int     `json:"mid_trips_30_100"`
+	LongTripsGE100   int     `json:"long_trips_ge100"`
+	LongTripsDistKM  float64 `json:"long_trips_dist_km"`
+	AvgTripDistKM    float64 `json:"avg_trip_dist_km"`
+	AvgTripMin       float64 `json:"avg_trip_min"`
 }
 
 // ThermalSignal 气温影响与同温对比归因
 type ThermalSignal struct {
-	AvgOutsideC       float64 `json:"avg_outside_c"`
-	AvgInsideC        float64 `json:"avg_inside_c"`
-	AvgCabinDeltaC    float64 `json:"avg_cabin_delta_c"`
-	MinOutsideC       float64 `json:"min_outside_c"`
-	MaxOutsideC       float64 `json:"max_outside_c"`
-	SweetSpotBand     string  `json:"sweet_spot_band"`
-	SweetSpotWhKm     float64 `json:"sweet_spot_wh_km"`
-	SweetSpotAchPct   float64 `json:"sweet_spot_ach_pct"`
-	WorstBand         string  `json:"worst_band"`
-	WorstWhKm         float64 `json:"worst_wh_km"`
-	WorstAchPct       float64 `json:"worst_ach_pct"`
-	SameTempDeltaWh   float64 `json:"same_temp_delta_wh_per_km"` // 剥离温差后同温段每公里均耗变化(Wh/km)
-	HasSameTempDelta  bool    `json:"has_same_temp_delta"`
+	AvgOutsideC      float64 `json:"avg_outside_c"`
+	AvgInsideC       float64 `json:"avg_inside_c"`
+	AvgCabinDeltaC   float64 `json:"avg_cabin_delta_c"`
+	MinOutsideC      float64 `json:"min_outside_c"`
+	MaxOutsideC      float64 `json:"max_outside_c"`
+	SweetSpotBand    string  `json:"sweet_spot_band"`
+	SweetSpotWhKm    float64 `json:"sweet_spot_wh_km"`
+	SweetSpotAchPct  float64 `json:"sweet_spot_ach_pct"`
+	WorstBand        string  `json:"worst_band"`
+	WorstWhKm        float64 `json:"worst_wh_km"`
+	WorstAchPct      float64 `json:"worst_ach_pct"`
+	SameTempDeltaWh  float64 `json:"same_temp_delta_wh_per_km"` // 剥离温差后同温段每公里均耗变化(Wh/km)
+	HasSameTempDelta bool    `json:"has_same_temp_delta"`
 }
 
 // Highlights 周期极值与记忆点
@@ -231,18 +231,18 @@ type Highlights struct {
 
 // TripHighlight 单次代表性行程摘要
 type TripHighlight struct {
-	DriveID        int     `json:"drive_id"`
-	DateStr        string  `json:"date_str"` // 2026-09-25 13:19
-	DistanceKM     float64 `json:"distance_km"`
-	DurationMin    int     `json:"duration_min"`
-	ConsumptionWh  float64 `json:"consumption_wh_km"`
-	SpeedAvg       float64 `json:"speed_avg"`
-	SpeedMax       float64 `json:"speed_max"`
-	PowerMax       float64 `json:"power_max"`
-	OutsideTempC   float64 `json:"outside_temp_c"`
-	RangeAchPct    float64 `json:"range_ach_pct"`
-	StartArea      string  `json:"start_area,omitempty"`
-	EndArea        string  `json:"end_area,omitempty"`
+	DriveID       int     `json:"drive_id"`
+	DateStr       string  `json:"date_str"` // 2026-09-25 13:19
+	DistanceKM    float64 `json:"distance_km"`
+	DurationMin   int     `json:"duration_min"`
+	ConsumptionWh float64 `json:"consumption_wh_km"`
+	SpeedAvg      float64 `json:"speed_avg"`
+	SpeedMax      float64 `json:"speed_max"`
+	PowerMax      float64 `json:"power_max"`
+	OutsideTempC  float64 `json:"outside_temp_c"`
+	RangeAchPct   float64 `json:"range_ach_pct"`
+	StartArea     string  `json:"start_area,omitempty"`
+	EndArea       string  `json:"end_area,omitempty"`
 }
 
 // OTAUpdate 周期内 OTA 软件更新
@@ -277,13 +277,13 @@ type MonthlyPoint struct {
 
 // TempBucket 5°C 温段能效统计
 type TempBucket struct {
-	LowC            int     `json:"low_c"`
-	HighC           int     `json:"high_c"`
-	Label           string  `json:"label"`
-	DriveCount      int     `json:"drive_count"`
-	DistanceKM      float64 `json:"distance_km"`
-	AvgWhKm         float64 `json:"avg_wh_km"`
-	RangeAchPct     float64 `json:"range_ach_pct"`
+	LowC        int     `json:"low_c"`
+	HighC       int     `json:"high_c"`
+	Label       string  `json:"label"`
+	DriveCount  int     `json:"drive_count"`
+	DistanceKM  float64 `json:"distance_km"`
+	AvgWhKm     float64 `json:"avg_wh_km"`
+	RangeAchPct float64 `json:"range_ach_pct"`
 }
 
 // RangePoint 从充电记录重构的 100% 满电续航点

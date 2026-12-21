@@ -612,29 +612,29 @@ func analyzeCharges(data *ReportData, charges []models.Charge, cfg config.Report
 	}
 
 	var (
-		startSOCSum    float64
-		endSOCSum      float64
-		minStartSOC    = 101
-		fastPowerSum   float64
-		pricedUsedSum  float64
-		unpricedUsed   float64
-		minUnitPrice   = math.Inf(1)
-		maxUnitPrice   = 0.0
-		earlyCost      float64
-		earlyUsed      float64
-		recentCost     float64
-		recentUsed     float64
+		startSOCSum   float64
+		endSOCSum     float64
+		minStartSOC   = 101
+		fastPowerSum  float64
+		pricedUsedSum float64
+		unpricedUsed  float64
+		minUnitPrice  = math.Inf(1)
+		maxUnitPrice  = 0.0
+		earlyCost     float64
+		earlyUsed     float64
+		recentCost    float64
+		recentUsed    float64
 	)
 
 	midIdx := len(charges) / 2
 	type siteCluster struct {
-		lat, lon     float64
-		visits       int
-		added        float64
-		powerSum     float64
-		costSum      float64
-		pricedUsed   float64
-		fastCount    int
+		lat, lon   float64
+		visits     int
+		added      float64
+		powerSum   float64
+		costSum    float64
+		pricedUsed float64
+		fastCount  int
 	}
 	var clusters []siteCluster
 

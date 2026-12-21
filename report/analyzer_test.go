@@ -129,7 +129,7 @@ func TestAnalyzeSingleDriveTelemetryExtractsMicroFactsAndIgnoresNulls(t *testing
 		Drive: base,
 		DriveDetails: []models.DriveDetailPoint{
 			{Date: "2026-09-25T13:00:00+08:00", Speed: f64p(0), Power: f64p(0), Elevation: f64p(100)},
-			{Date: "2026-09-25T13:00:02+08:00", Speed: f64p(20), Power: f64p(150), Elevation: nil}, // null 海拔不能算回落到 0
+			{Date: "2026-09-25T13:00:02+08:00", Speed: f64p(20), Power: f64p(150), Elevation: nil},  // null 海拔不能算回落到 0
 			{Date: "2026-09-25T13:00:05+08:00", Speed: nil, Power: f64p(320), Elevation: f64p(108)}, // null 速度不能算刹停
 			{Date: "2026-09-25T13:00:06+08:00", Speed: f64p(95), Power: f64p(260), Elevation: nil},
 			{Date: "2026-09-25T13:00:08+08:00", Speed: f64p(125), Power: f64p(120), Elevation: f64p(120)},
