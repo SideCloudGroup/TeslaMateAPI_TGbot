@@ -8,9 +8,9 @@ func TestDisplayCarModel(t *testing.T) {
 		trim  string
 		want  string
 	}{
-		{"3", "P74D", "Model 3 Performance(74度)"},
+		{"3", "P74D", "Model 3 高性能版(74度)"},
 		{"3", "74D", "Model 3+(74度)"},
-		{"Y", "P74D", "Model Y Performance(74度)"},
+		{"Y", "P74D", "Model Y 高性能版(74度)"},
 		{"Y", "74D", "Model Y+(74度)"},
 		{"S", "100D", "Model S Dual Motor(100度)"},
 		{"3", "", "Model 3"},

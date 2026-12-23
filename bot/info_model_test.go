@@ -22,7 +22,7 @@ func TestHandleInfoUsesDisplayCarModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("HandleInfo() error = %v", err)
 	}
-	if !strings.Contains(got, "型号: Model 3 Performance(74度)") {
+	if !strings.Contains(got, "型号: Model 3 高性能版(74度)") {
 		t.Fatalf("info should use report DisplayCarModel for 型号, got:\n%s", got)
 	}
 	if strings.Contains(got, "型号: Model 3 P74D") {

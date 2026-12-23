@@ -31,7 +31,7 @@ func DisplayCarModel(model, trimBadging string) string {
 	name := fmt.Sprintf("Model %s", model)
 	switch {
 	case performance:
-		name += " Performance"
+		name += " 高性能版"
 	case dualMotor && (model == "3" || strings.EqualFold(model, "Y")):
 		name += "+"
 	case dualMotor:
