@@ -10,6 +10,7 @@ import (
 
 	"teslamate-bot/client"
 	"teslamate-bot/models"
+	"teslamate-bot/report"
 )
 
 var localLoc *time.Location
@@ -128,7 +129,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 		"📋 车辆详细信息\n"+
 			"━━━━━━━━━━━━━━━━━━\n"+
 			"🚗 名称: %s\n"+
-			"📱 型号: Model %s %s\n"+
+			"📱 型号: %s\n"+
 			"🔢 VIN: %s\n"+
 			"📲 版本: %s\n"+
 			"🎨 颜色: %s\n"+
@@ -141,8 +142,7 @@ func (h *Handler) HandleInfo(carID int) (string, error) {
 			"  🚙 总行驶次数: %d\n"+
 			"  📲 系统更新次数: %d",
 		car.Name,
-		car.CarDetails.Model,
-		car.CarDetails.TrimBadging,
+		report.DisplayCarModel(car.CarDetails.Model, car.CarDetails.TrimBadging),
 		maskVIN(car.CarDetails.VIN),
 		version,
 		formatExteriorColor(car.CarExterior.ExteriorColor),
