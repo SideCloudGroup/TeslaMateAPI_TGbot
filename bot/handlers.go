@@ -508,8 +508,9 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 		"🔌 最新充电记录\n"+
 			"━━━━━━━━━━━━━━━━━━\n"+
 			"📅 日期: %s\n"+
-			"🕐 开始: %s\n"+
-			"🕐 结束: %s\n"+
+			"🕐 时间: %s → %s\n"+
+			"📍 地点: %s\n"+
+			"🔥 电池加热: %s\n"+
 			"⏱️ 时长: %s\n"+
 			"🔌 充电类型: %s\n"+
 			"⚡ 充入电量: %.2f kWh\n"+
@@ -521,6 +522,8 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 		startDate,
 		startTime,
 		endTime,
+		formatChargeLocation(charge.Address),
+		formatBatteryHeating(charge.BatteryHeating),
 		charge.DurationStr,
 		formatChargeType(charge.ElectricalStats.IsDC),
 		charge.ChargeEnergyAdded,
@@ -532,6 +535,25 @@ func (h *Handler) HandleCharge(carID int) (string, error) {
 		charge.Cost,
 		charge.OutsideTempAvg,
 	), nil
+}
+
+// formatChargeLocation 充电地点，空值与纯空白均回退为未知
+func formatChargeLocation(address string) string {
+	if strings.TrimSpace(address) == "" {
+		return "未知"
+	}
+	return strings.TrimSpace(address)
+}
+
+// formatBatteryHeating 电池加热三态：接口未提供该字段时为未知
+func formatBatteryHeating(heating *bool) string {
+	if heating == nil {
+		return "未知"
+	}
+	if *heating {
+		return "是"
+	}
+	return "否"
 }
 
 // formatChargeType 按充电采样中是否出现直流快充判定充电类型
@@ -581,15 +603,13 @@ func (h *Handler) HandleDrive(carID int) (string, error) {
 		"🚗 最近一次驾驶\n"+
 			"━━━━━━━━━━━━━━━━━━\n"+
 			"📅 日期: %s\n"+
-			"🕐 开始: %s\n"+
-			"🕐 结束: %s\n"+
+			"🕐 时间: %s → %s\n"+
 			"⏱️ 时长: %s\n"+
 			"📏 里程: %.2f %s\n"+
 			"📊 表显: %.2f → %.2f %s\n"+
-			"🔋 电量: %d%% → %d%%\n"+
+			"🔋 电量: %d%% → %d%% (%.2f kWh)\n"+
 			"📏 续航: %.0f → %.0f %s\n"+
-			"🎯 续航达成率: %s\n"+
-			"⚡ 能耗: %.2f kWh (%.0f Wh/%s)\n"+
+			"⚡ 能耗: %.0f Wh/%s 达成率: %s\n"+
 			"⚡ 峰值功率: 输出 %.0f kW | 输入 %.0f kW\n"+
 			"🌡️ 车外/车内: %.1f°%s / %.1f°%s\n"+
 			"🚀 最高速度: %.0f %s/h | 平均: %.0f %s/h",
@@ -604,13 +624,13 @@ func (h *Handler) HandleDrive(carID int) (string, error) {
 		units.UnitOfLength,
 		drive.BatteryDetails.StartBatteryLevel,
 		drive.BatteryDetails.EndBatteryLevel,
+		drive.EnergyConsumedNet,
 		drive.RangeRated.StartRange,
 		drive.RangeRated.EndRange,
 		units.UnitOfLength,
-		formatRangeAchievement(drive.OdometerDetails.OdometerDistance, drive.RangeRated.StartRange, drive.RangeRated.EndRange),
-		drive.EnergyConsumedNet,
 		drive.ConsumptionNet,
 		units.UnitOfLength,
+		formatRangeAchievement(drive.OdometerDetails.OdometerDistance, drive.RangeRated.StartRange, drive.RangeRated.EndRange),
 		drive.PowerMax,
 		peakInput,
 		drive.OutsideTempAvg,

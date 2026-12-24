@@ -157,7 +157,7 @@ func TestHandleDriveShowsRangeAchievement(t *testing.T) {
 	if err != nil {
 		t.Fatalf("HandleDrive() error = %v", err)
 	}
-	if !strings.Contains(got, "续航达成率: 83.3%") {
+	if !strings.Contains(got, "达成率: 83.3%") {
 		t.Fatalf("drive should show range achievement, got:\n%s", got)
 	}
 }

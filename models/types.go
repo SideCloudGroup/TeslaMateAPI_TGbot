@@ -125,17 +125,17 @@ type CarStatus struct {
 
 // CarStatusInfo 车辆状态信息
 type CarStatusInfo struct {
-	Healthy                bool `json:"healthy"`
-	Locked                 bool `json:"locked"`
-	SentryMode             bool `json:"sentry_mode"`
-	WindowsOpen            bool `json:"windows_open"`
-	DoorsOpen              bool `json:"doors_open"`
-	DriverFrontDoorOpen    bool `json:"driver_front_door_open"`
-	DriverRearDoorOpen     bool `json:"driver_rear_door_open"`
-	PassengerFrontDoorOpen bool `json:"passenger_front_door_open"`
-	PassengerRearDoorOpen  bool `json:"passenger_rear_door_open"`
-	TrunkOpen              bool `json:"trunk_open"`
-	FrunkOpen              bool `json:"frunk_open"`
+	Healthy                bool    `json:"healthy"`
+	Locked                 bool    `json:"locked"`
+	SentryMode             bool    `json:"sentry_mode"`
+	WindowsOpen            bool    `json:"windows_open"`
+	DoorsOpen              bool    `json:"doors_open"`
+	DriverFrontDoorOpen    bool    `json:"driver_front_door_open"`
+	DriverRearDoorOpen     bool    `json:"driver_rear_door_open"`
+	PassengerFrontDoorOpen bool    `json:"passenger_front_door_open"`
+	PassengerRearDoorOpen  bool    `json:"passenger_rear_door_open"`
+	TrunkOpen              bool    `json:"trunk_open"`
+	FrunkOpen              bool    `json:"frunk_open"`
 	IsUserPresent          bool    `json:"is_user_present"`
 	CenterDisplayState     FlexInt `json:"center_display_state"`
 }
@@ -173,11 +173,11 @@ type DrivingDetails struct {
 	ActiveRouteDestination string      `json:"active_route_destination"`
 	ActiveRouteLatitude    float64     `json:"active_route_latitude"`
 	ActiveRouteLongitude   float64     `json:"active_route_longitude"`
-	ShiftState             string  `json:"shift_state"`
-	Power                  FlexInt `json:"power"`
-	Speed                  FlexInt `json:"speed"`
-	Heading                FlexInt `json:"heading"`
-	Elevation              FlexInt `json:"elevation"`
+	ShiftState             string      `json:"shift_state"`
+	Power                  FlexInt     `json:"power"`
+	Speed                  FlexInt     `json:"speed"`
+	Heading                FlexInt     `json:"heading"`
+	Elevation              FlexInt     `json:"elevation"`
 }
 
 // ActiveRoute 活动路线
@@ -284,6 +284,7 @@ type Charge struct {
 	Latitude          float64               `json:"latitude"`
 	Longitude         float64               `json:"longitude"`
 	ChargeDetails     []ChargeDetail        `json:"charge_details,omitempty"`
+	BatteryHeating    *bool                 `json:"battery_heating,omitempty"`
 	ElectricalStats   ChargeElectricalStats `json:"-"`
 }
 
