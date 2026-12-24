@@ -231,7 +231,27 @@ func (c *Client) GetLatestCharge(carID int) (*models.Charge, error) {
 
 	charge := detailResponse.Data.Charge
 	charge.ElectricalStats = summarizeChargeElectricalStats(charge.ChargeDetails)
+	charge.BatteryHeating = summarizeBatteryHeating(charge.ChargeDetails)
 	return &charge, nil
+}
+
+// summarizeBatteryHeating 从逐秒采样汇总电池加热三态：
+// 任一采样 battery_heater_on 为 true 即 true；仅出现明确 false 则 false；全 null 或无采样返回 nil
+func summarizeBatteryHeating(details []models.ChargeDetail) *bool {
+	var known *bool
+	for _, d := range details {
+		v := d.BatteryInfo.BatteryHeaterOn
+		if v == nil {
+			continue
+		}
+		if *v {
+			on := true
+			return &on
+		}
+		off := false
+		known = &off
+	}
+	return known
 }
 
 func summarizeChargeElectricalStats(details []models.ChargeDetail) models.ChargeElectricalStats {

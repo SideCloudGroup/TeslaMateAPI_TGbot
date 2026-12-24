@@ -284,7 +284,7 @@ type Charge struct {
 	Latitude          float64               `json:"latitude"`
 	Longitude         float64               `json:"longitude"`
 	ChargeDetails     []ChargeDetail        `json:"charge_details,omitempty"`
-	BatteryHeating    *bool                 `json:"battery_heating,omitempty"`
+	BatteryHeating    *bool                 `json:"-"`
 	ElectricalStats   ChargeElectricalStats `json:"-"`
 }
 
@@ -299,6 +299,7 @@ type ChargeDetailsResponse struct {
 type ChargeDetail struct {
 	ChargerDetails  ChargeChargerDetails  `json:"charger_details"`
 	FastChargerInfo ChargeFastChargerInfo `json:"fast_charger_info"`
+	BatteryInfo     ChargeBatteryInfo     `json:"battery_info"`
 }
 
 // ChargeChargerDetails 充电器电气参数
@@ -311,6 +312,14 @@ type ChargeChargerDetails struct {
 // ChargeFastChargerInfo 直流快充标识
 type ChargeFastChargerInfo struct {
 	FastChargerPresent bool `json:"fast_charger_present"`
+}
+
+// ChargeBatteryInfo 逐秒采样中的电池加热状态（上游为可空 bool）
+type ChargeBatteryInfo struct {
+	BatteryHeater        *bool `json:"battery_heater"`
+	BatteryHeaterOn      *bool `json:"battery_heater_on"`
+	BatteryHeaterNoPower *bool `json:"battery_heater_no_power"`
+	NotEnoughPowerToHeat *bool `json:"not_enough_power_to_heat"`
 }
 
 // ChargeElectricalStats 充电期间非零采样的平均值和最大值

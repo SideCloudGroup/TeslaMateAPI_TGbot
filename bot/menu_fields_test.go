@@ -18,9 +18,10 @@ func TestHandleChargeAddressHeatingAndTime(t *testing.T) {
 		wantLoc  string
 		wantHeat string
 	}{
-		{"dc-named", `{"data":{"charge":{` + base + `,"address":"XX超充站","battery_heating":true}}}`, "地点: XX超充站", "电池加热: 是"},
-		{"blank-address", `{"data":{"charge":{` + base + `,"address":"   ","battery_heating":false}}}`, "地点: 未知", "电池加热: 否"},
-		{"missing-fields", `{"data":{"charge":{` + base + `}}}`, "地点: 未知", "电池加热: 未知"},
+		{"heater-on", `{"data":{"charge":{` + base + `,"address":"XX超充站","charge_details":[{"battery_info":{"battery_heater_on":true}}]}}}`, "地点: XX超充站", "电池加热: 是"},
+		{"heater-off", `{"data":{"charge":{` + base + `,"address":"   ","charge_details":[{"battery_info":{"battery_heater_on":false}}]}}}`, "地点: 未知", "电池加热: 否"},
+		{"heater-null", `{"data":{"charge":{` + base + `,"charge_details":[{"battery_info":{"battery_heater_on":null}}]}}}`, "地点: 未知", "电池加热: 未知"},
+		{"no-details", `{"data":{"charge":{` + base + `}}}`, "地点: 未知", "电池加热: 未知"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
