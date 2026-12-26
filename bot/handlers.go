@@ -231,6 +231,8 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		todayDriveLine = fmt.Sprintf("📅 今日行驶: %.2f %s (%d 次)\n", todayDistance, html.EscapeString(lengthUnit), todayCount)
 	}
 
+	navLine := buildStatusNavLines(status, units)
+
 	diagram := html.EscapeString(buildCarDiagram(status, units))
 
 	return fmt.Sprintf(
@@ -246,6 +248,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 			"🌡️ 车外温度: %.1f°%s\n"+
 			"🪟 车窗: %s | 🚪 车门: %s\n"+
 			"🚨 哨兵模式: %s\n"+
+			"%s"+
 			"%s"+
 			"📏 里程: %.2f %s\n"+
 			"⏰ 状态更新: %s",
@@ -268,6 +271,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		doorStatus,
 		sentryStatus,
 		todayDriveLine,
+		navLine,
 		status.Odometer,
 		html.EscapeString(units.UnitOfLength),
 		html.EscapeString(formatDateTimeLocal(status.StateSince)),
