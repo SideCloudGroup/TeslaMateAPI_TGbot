@@ -3,6 +3,7 @@ name: Build & Push Docker (multi-arch)
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
 
 permissions:
   contents: read
@@ -25,6 +26,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Sync VERSION file with tag
+        if: github.ref_type == 'tag'
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          awk -v tag="$TAG" '/^[[:space:]]*#/{print; next} done{print; next} {print tag; done=1}' VERSION > VERSION.new
+          mv VERSION.new VERSION
+          echo "VERSION synced to tag: $(tail -n 1 VERSION)"
 
       - name: Set up QEMU (for cross-build)
         uses: docker/setup-qemu-action@v3
