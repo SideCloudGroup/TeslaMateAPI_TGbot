@@ -238,6 +238,7 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 	return fmt.Sprintf(
 		"🚗 %s (Model %s)\n"+
 			"━━━━━━━━━━━━━━━━━━\n"+
+			"%s"+
 			"%s 车辆状态: %s\n"+
 			"🔐 车锁状态: %s\n"+
 			"%s"+
@@ -249,11 +250,11 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 			"🪟 车窗: %s | 🚪 车门: %s\n"+
 			"🚨 哨兵模式: %s\n"+
 			"%s"+
-			"%s"+
 			"📏 里程: %.2f %s\n"+
 			"⏰ 状态更新: %s",
 		html.EscapeString(displayName),
 		html.EscapeString(status.CarDetails.Model),
+		navLine,
 		stateEmoji,
 		html.EscapeString(stateText),
 		lockStatus,
@@ -271,7 +272,6 @@ func (h *Handler) HandleStatus(carID int) (string, error) {
 		doorStatus,
 		sentryStatus,
 		todayDriveLine,
-		navLine,
 		status.Odometer,
 		html.EscapeString(units.UnitOfLength),
 		html.EscapeString(formatDateTimeLocal(status.StateSince)),

@@ -21,10 +21,15 @@ func buildStatusNavLines(status models.CarStatus, units models.Units) string {
 	if mins >= 60 {
 		timeText = fmt.Sprintf("%d时%d分", mins/60, mins%60)
 	}
-	line := fmt.Sprintf("📏 距离目的地: %.1f %s | ⏱ 预计 %s | 🔋 预计到达电量: %d%%",
-		float64(route.DistanceToArrival), html.EscapeString(units.UnitOfLength), timeText, int(route.EnergyAtArrival))
-	if route.TrafficMinutesDelay > 0 {
-		line += fmt.Sprintf(" | 🚦 拥堵 +%d分", int(route.TrafficMinutesDelay+0.5))
+	lines := []string{
+		"🧭 导航前往: " + html.EscapeString(dest),
+		fmt.Sprintf("📏 距离目的地: %.1f %s", float64(route.DistanceToArrival), html.EscapeString(units.UnitOfLength)),
+		fmt.Sprintf("⏱ 预计 %s", timeText),
+		fmt.Sprintf("🔋 预计到达电量: %d%%", int(route.EnergyAtArrival)),
 	}
-	return "🧭 导航前往: " + html.EscapeString(dest) + "\n" + line + "\n"
+	if route.TrafficMinutesDelay > 0 {
+		lines = append(lines, fmt.Sprintf("🚦 拥堵 +%d分", int(route.TrafficMinutesDelay+0.5)))
+	}
+	lines = append(lines, "━━━━━━━━━━━━━━━━━━")
+	return strings.Join(lines, "\n") + "\n"
 }
